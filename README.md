@@ -42,7 +42,11 @@ Options: `--no-sudo` (without sudo: uses uv's Python, and the GUI may fall back 
   Search: type anywhere on the page. English name parts (`pac`, `pong`) or Korean names (`팩맨`, `벽돌깨기`); Esc clears.
   Some X servers (MobaXterm's Moba/X in our setup) refuse to send Tk the keyboard map, so Tk only sees key codes (`??`).
   The GUI then translates key codes itself with the US PC layout (`src/gui/keyfix.py`), so typing in the search box and the parameter fields still works.
-- **Parameters**: algorithm / environment / reward / training / display tabs. Each value has a short description and a badge showing where its default comes from (**paper** / **original code** / **option**).
+- **Parameters**: algorithm / environment / reward / training / display tabs. Each value is shown as "readable name (variable name)",
+  e.g. "이웃 수 k (knn)", with a short description and a badge showing where its default comes from (**paper** /
+  **original code** / **reimplementation** / **option**). Number boxes only take numbers; values with a meaning of
+  their own are chosen by name from a drop-down ("per game (auto)", "no cut", "no test", "only at the end", ... or
+  "enter a number"), and the display settings offer fixed choices.
   On/off values are check boxes (✓ = on, with "켜짐/꺼짐" next to them). "Paper defaults" resets every field to its default.
   - **Saved settings per game**: "Save for this game" stores the values that differ from the defaults in
     `src/.settings/games/<Game>.json`; the next time that game is opened, these values are used instead of the defaults
@@ -62,8 +66,8 @@ Options: `--no-sudo` (without sudo: uses uv's Python, and the GUI may fall back 
     `./run.sh train --game MsPacman --resume runs/<run>/checkpoint_latest.pkl [--test-only [--test-epsilon 0]] [--test-steps N]`.
   - **Reported scores** (top right): MFEC / NEC / DQN / A3C scores at 10M frames and how many epochs that is with the current
     `steps_per_epoch` x `frame_skip` (default 250 epochs). The training view shows the MFEC number and the progress towards 10M frames.
-  - **Environment → score board crop** (`crop_top`, `crop_bottom`, rows of the 210-row screen): -1 (default) = per game,
-    0 = no cut (paper). For 37 games whose top or bottom band only holds the score, lives or a clock, that band is cut
+  - **Environment → score board crop** (`crop_top`, `crop_bottom`, rows of the 210-row screen): drop-down "per game
+    (auto)" (default, -1 on the command line), "no cut (paper)" (0) or a number of rows. For 37 games whose top or bottom band only holds the score, lives or a clock, that band is cut
     before the 84x84 rescale, so the same situation is not a different state just because the score differs. Bands that
     matter for playing (fuel, oxygen, power, radar, items) are never cut. The tab shows the screen with the cut rows in red;
     all choices: [docs/hud_crops.png](docs/hud_crops.png), table in `src/envs/hud.py`. Runs made before this option are
@@ -78,7 +82,9 @@ Options: `--no-sudo` (without sudo: uses uv's Python, and the GUI may fall back 
     lost life gets -P·λ^k, so only the moments before a death are lowered. A plain `life_loss_reward` does not help MFEC:
     with discount 1 it lowers every earlier state of the episode by the same amount, and we measured that it changes no
     decision at all (same states, same scores as without it).
-- **Training view**: the episode number and current game score above the game screen; live statistics, the episodic memory and the reward chart on the right.
+- **Training view**: the episode number and current game score above the game screen; on the right two tabs:
+  **Progress** (live statistics, the episodic memory and the reward chart) and **Settings** (every setting of this
+  run by section, values that differ from the defaults highlighted).
   - "Show screen" and "Real-time speed" can be toggled while training runs. The game screen shrinks to fit the window.
   - **Pause / Resume**, **Stop** (saves a checkpoint). After a stop: **Continue** (same agent, same run folder, next epoch),
     **Start over** (new agent, same parameters), **← Parameters**, **New experiment**.

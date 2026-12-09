@@ -22,11 +22,17 @@ from trainer.session import Experiment
 from . import theme
 from .action_picker import ActionPicker
 from .config import DisplayConfig
-from .widgets import ScrollableFrame
+from .widgets import ScrollableFrame, ValueChoice, numeric_entry
 
 # experiment section -> config class of the form that shows it (None: the algorithm tab)
 SECTION_FORMS = {'algo_config': None, 'env_config': AtariConfig, 'reward_config': RewardConfig,
                  'trainer_config': TrainerConfig}
+
+
+def field_value_text(f, value, app):
+    """A value of field ``f`` for people: the special value's name ('게임별 자동'),
+    on / off, or the number."""
+    return params.value_label(f, value, app.lang) or format_value(value, app.tr)
 
 
 def format_value(value, tr=None):
@@ -61,10 +67,13 @@ class ConfigForm(object):
             t = params.field_type(f)
             meta = f.metadata
             row = 3 * r   # name / input / badge, then a full-width row (wide inputs), then the description
-            name_label = ttk.Label(parent, text=f.name, style='Name.TLabel')
+            name_label = ttk.Label(parent, text=params.display_name(f, lang), style='Name.TLabel')
             name_label.grid(row=row, column=0, sticky='w', padx=(16, 12), pady=(12, 0))
             self.name_labels[f.name] = name_label
-            if t is bool:
+            if meta.get('special'):   # e.g. -1 = per game: named choices or a number
+                var = tk.StringVar(value=format_value(value))
+                widget = ValueChoice(parent, var, f, lang, app.tr)
+            elif t is bool:
                 var = tk.BooleanVar(value=bool(value))
                 widget = ttk.Checkbutton(parent, variable=var, style='Panel.TCheckbutton')
                 # say what the state means next to the box
@@ -82,6 +91,8 @@ class ConfigForm(object):
             else:
                 var = tk.StringVar(value=format_value(value))
                 widget = ttk.Entry(parent, textvariable=var, width=20)
+                if t in (int, float):
+                    numeric_entry(widget, t)
             if isinstance(widget, ActionPicker):   # wide: own row under the name
                 widget.grid(row=row + 1, column=0, columnspan=4, sticky='w', padx=(16, 16), pady=(6, 0))
             else:
@@ -119,12 +130,13 @@ class ConfigForm(object):
             changed = params.parse_value(f, var.get()) != params.default_of(f)
         except ValueError:
             changed = True
+        label = params.display_name(f, self.app.lang)
         if name in self.conflicts:
-            self.name_labels[name].configure(text=f.name + '  ≠', style='NameConflict.TLabel')
+            self.name_labels[name].configure(text=label + '  ≠', style='NameConflict.TLabel')
             self.conflict_labels[name].configure(
-                text=self.app.tr('conflict_mark', value=format_value(self.conflicts[name], self.app.tr)))
+                text=self.app.tr('conflict_mark', value=field_value_text(f, self.conflicts[name], self.app)))
         else:
-            self.name_labels[name].configure(text=f.name + ('  •' if changed else ''),
+            self.name_labels[name].configure(text=label + ('  •' if changed else ''),
                                              style='NameChanged.TLabel' if changed else 'Name.TLabel')
             self.conflict_labels[name].configure(text='')
 
@@ -170,12 +182,14 @@ class ConfigForm(object):
                 continue
             try:
                 out[name] = params.parse_value(f, var.get())
-                if isinstance(widget, ttk.Entry):
-                    widget.configure(style='TEntry')
+                invalid = False
             except ValueError as e:
-                errors.append(str(e))
-                if isinstance(widget, ttk.Entry):
-                    widget.configure(style='Invalid.TEntry')
+                errors.append('%s: %s' % (params.short_name(f, self.app.lang), e))
+                invalid = True
+            if isinstance(widget, ttk.Entry):
+                widget.configure(style='Invalid.TEntry' if invalid else 'TEntry')
+            elif isinstance(widget, ValueChoice):
+                widget.mark_invalid(invalid)
         return out
 
 
@@ -200,13 +214,15 @@ class ConflictDialog(tk.Toplevel):
         cols = ('tab', 'trained', 'current')
         view = ttk.Treeview(frame, columns=cols, height=min(10, max(3, len(conflicts))), selectmode='none')
         view.heading('#0', text=tr('conflict_col_param'), anchor='w')
-        view.column('#0', width=200, anchor='w')
+        view.column('#0', width=260, anchor='w')
         for c, w in zip(cols, (150, 170, 170)):
             view.heading(c, text=tr('conflict_col_' + c), anchor='w')
             view.column(c, width=w, anchor='w')
         for c in conflicts:
-            view.insert('', 'end', text=c.name, values=(page.section_title(c.section),
-                                                        format_value(c.trained, tr), format_value(c.current, tr)))
+            f = page.field_of(c.section, c.name)
+            show = (lambda v: field_value_text(f, v, page.app)) if f is not None else (lambda v: format_value(v, tr))
+            view.insert('', 'end', text=page.field_label(c.section, c.name),
+                        values=(page.section_title(c.section), show(c.trained), show(c.current)))
         view.pack(fill='both', expand=True)
         buttons = ttk.Frame(frame, style='Panel.TFrame')
         buttons.pack(fill='x', pady=(14, 0))
@@ -365,6 +381,19 @@ class ParamPage(ttk.Frame):
         self.algo = next(a.name for a in self.algorithms if a.title == self.algo_var.get())
         self._build_algo_tab()
         self._schedule_start_check()
+
+    def field_of(self, section, name):
+        """The dataclass field shown for ``name`` of an experiment section (or None)."""
+        form = self._form_of(section) if section in SECTION_FORMS else None
+        return form.rows[name][0] if form is not None and name in form.rows else None
+
+    def field_label(self, section, name, short=False):
+        """'이웃 수 k (knn)' (or with ``short`` just '이웃 수 k') for a conflict list."""
+        f = self.field_of(section, name)
+        if f is None:
+            return self.tr('algorithm') if section == 'algorithm' else self.tr('conflict_game') if section == 'game' \
+                else name
+        return params.short_name(f, self.app.lang) if short else params.display_name(f, self.app.lang)
 
     def section_title(self, section):
         """Tab name of an experiment section (for the list of differences)."""
@@ -651,7 +680,8 @@ class ParamPage(ttk.Frame):
                 conflicts = runs.continue_conflicts(run, exp)
                 done, epochs = run.epochs_done, exp.trainer_config.epochs
                 if conflicts:
-                    names = ', '.join(c.name for c in conflicts[:4]) + (', …' if len(conflicts) > 4 else '')
+                    names = ', '.join(self.field_label(c.section, c.name, short=True) for c in conflicts[:4]) \
+                        + (', …' if len(conflicts) > 4 else '')
                     text, color = self.tr('start_conflicts', n=len(conflicts), names=names), theme.ERROR
                 elif epochs <= done:
                     text, color = self.tr('start_epochs_done', done=done), theme.ERROR

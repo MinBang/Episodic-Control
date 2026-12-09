@@ -15,6 +15,7 @@ from tkinter import messagebox, ttk
 
 from PIL import Image, ImageTk
 
+from common import params
 from envs import paper_results
 
 from . import theme
@@ -141,9 +142,19 @@ class TrainPage(ttk.Frame):
         self.screen.bind('<Configure>', lambda e: self._fit_screen())
         self._toggle_screen()
 
-        # right: statistics, memory, chart (scrolls when the window is small)
-        scroll = ScrollableFrame(body, background=theme.PANEL)
-        scroll.pack(side='left', fill='both', expand=True, padx=(16, 0))
+        # right: two tabs - progress (statistics, memory, chart) and the settings of this run;
+        # each scrolls when the window is small
+        side = ttk.Notebook(body)
+        side.pack(side='left', fill='both', expand=True, padx=(16, 0))
+        self.side = side
+        scroll = ScrollableFrame(side, background=theme.PANEL)
+        side.add(scroll, text=tr('side_progress'))
+        settings = ScrollableFrame(side, background=theme.PANEL)
+        side.add(settings, text=tr('side_settings'))
+        self.settings_tab = settings
+        self.settings_box = ttk.Frame(settings.inner, style='Panel.TFrame', padding=(16, 12))
+        self.settings_box.pack(fill='both', expand=True)
+        self._show_settings(self.experiment.algo_config)
         right = ttk.Frame(scroll.inner, style='Panel.TFrame', padding=(16, 12))
         right.pack(fill='both', expand=True)
         grid = ttk.Frame(right, style='Panel.TFrame')
@@ -363,6 +374,7 @@ class TrainPage(ttk.Frame):
             self._set_status(self.tr('testing' if self.test_mode else 'running'))
             # memory panel right away (a loaded agent already has a memory)
             self._last_memory = trainer.agent.stats()
+            self._show_settings(trainer.agent.config)   # what the agent really uses (a demo: its own)
             self._draw_memory()
         elif kind == 'running':
             if self.state == 'starting':
@@ -411,6 +423,57 @@ class TrainPage(ttk.Frame):
             self._set_state('error')
             self._set_status(self.tr('error_title'))
             messagebox.showerror(self.tr('error_title'), event[1][-3000:], parent=self.app.root)
+
+    # ---------------------------------------------------------------- settings
+    def _value_text(self, f, value):
+        if f.name == 'actions' and value == '':
+            return self.tr('actions_all')
+        label = params.value_label(f, value, self.app.lang)
+        if label:
+            return label
+        if isinstance(value, bool):
+            return self.tr('on' if value else 'off')
+        if isinstance(value, int) and abs(value) >= 10000:
+            return '{:,}'.format(value)
+        return str(value) if value != '' else self.tr('value_empty')
+
+    def _show_settings(self, algo_config):
+        """The settings of this run, by section; values that differ from the
+        defaults are marked. ``algo_config`` None (a demo before the agent is
+        loaded): the algorithm section waits for it."""
+        box = self.settings_box
+        for child in box.winfo_children():
+            child.destroy()
+        exp = self.experiment
+        lang = self.app.lang
+        ttk.Label(box, text=self.tr('settings_note'), style='PanelMuted.TLabel', justify='left',
+                  wraplength=640).grid(row=0, column=0, columnspan=4, sticky='w', pady=(0, 4))
+        sections = [('%s (%s)' % (self.tr('tab_algo'), exp.algorithm.upper()), algo_config),
+                    (self.tr('tab_env'), exp.env_config), (self.tr('tab_reward'), exp.reward_config),
+                    (self.tr('tab_trainer'), exp.trainer_config)]
+        row = 1
+        for title, cfg in sections:
+            ttk.Label(box, text=title, style='PanelBold.TLabel').grid(row=row, column=0, columnspan=4, sticky='w',
+                                                                      pady=(12, 4))
+            row += 1
+            if cfg is None:
+                ttk.Label(box, text=self.tr('preparing'), style='PanelMuted.TLabel').grid(row=row, column=0, sticky='w')
+                row += 1
+                continue
+            fields = params.setting_fields(type(cfg))
+            half = (len(fields) + 1) // 2
+            for i, f in enumerate(fields):     # two columns of name / value
+                r, c = row + i % half, (i // half) * 2
+                value = getattr(cfg, f.name)
+                changed = not params.same_value(value, params.default_of(f))
+                ttk.Label(box, text=params.short_name(f, lang) + ('  •' if changed else ''),
+                          style='PanelMuted.TLabel').grid(row=r, column=c, sticky='w', padx=(0 if c == 0 else 32, 12),
+                                                          pady=1)
+                tk.Label(box, text=self._value_text(f, value), bg=theme.PANEL,
+                         fg=theme.ACCENT if changed else theme.TEXT,
+                         font=self.fonts.bold if changed else self.fonts.normal, anchor='w', justify='left',
+                         wraplength=260).grid(row=r, column=c + 1, sticky='w', pady=1)
+            row += half
 
     # ------------------------------------------------------------------ memory
     def _draw_memory(self):

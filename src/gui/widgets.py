@@ -1,3 +1,4 @@
+import re
 import tkinter as tk
 from tkinter import ttk
 
@@ -40,6 +41,109 @@ class ScrollableFrame(ttk.Frame):
         self._window = self.canvas.create_window(0, 0, window=self.inner, anchor='nw')
         self.canvas.pack(side='left', fill='both', expand=True)
         self.scrollbar.pack(side='right', fill='y')
-        self.inner.bind('<Configure>', lambda e: self.canvas.configure(scrollregion=self.canvas.bbox('all')))
-        self.canvas.bind('<Configure>', lambda e: self.canvas.itemconfigure(self._window, width=e.width))
+        self.inner.bind('<Configure>', lambda e: self._update_region())
+        self.canvas.bind('<Configure>', self._on_resize)
         bind_wheel(self, self.canvas)
+
+    def _on_resize(self, event):
+        self.canvas.itemconfigure(self._window, width=event.width)
+        self._update_region()
+
+    def _update_region(self):
+        """Scroll region at least as tall as the visible area: when everything
+        fits there is nothing to scroll. (A region smaller than the window lets
+        Tk scroll the content down to the bottom edge, leaving a gap on top.)"""
+        bbox = self.canvas.bbox('all') or (0, 0, 0, 0)
+        visible = self.canvas.winfo_height()
+        self.canvas.configure(scrollregion=(0, 0, bbox[2], max(bbox[3], visible)))
+        if bbox[3] <= visible:
+            self.canvas.yview_moveto(0)
+
+
+# ------------------------------------------------------------- number inputs
+_INT_TEXT = re.compile(r'^-?[\d_,]*$')
+_FLOAT_TEXT = re.compile(r'^-?[\d_,]*\.?[\d_]*(?:[eE][-+]?\d*)?$')
+
+
+def numeric_entry(entry, kind):
+    """Let ``entry`` take only what can become an int / a float while typing
+    (digits, sign, separators; floats also '.', 'e')."""
+    pattern = _INT_TEXT if kind is int else _FLOAT_TEXT
+    vcmd = (entry.register(lambda text: bool(pattern.match(text))), '%P')
+    entry.configure(validate='key', validatecommand=vcmd)
+
+
+class ValueChoice(ttk.Frame):
+    """Drop-down for a number whose special values mean something (e.g. -1 =
+    per game, 0 = no limit): those values by name, or "enter a number" with a
+    box that only takes numbers. ``var`` holds the number as text, like an entry."""
+
+    def __init__(self, parent, var, field, lang, tr):
+        from common import params
+        super().__init__(parent, style='Panel.TFrame')
+        self.params = params
+        self.var, self.field = var, field
+        self.special = list(field.metadata['special'].items())        # [(value, (ko, en))]
+        self.labels = [(ko if lang == 'ko' else en) for _, (ko, en) in self.special] + [tr('value_manual')]
+        self.combo = ttk.Combobox(self, values=self.labels, state='readonly',
+                                  width=max(len(label) for label in self.labels) + 3)
+        self.combo.pack(side='left')
+        self.number = tk.StringVar()
+        self.entry = ttk.Entry(self, textvariable=self.number, width=12)
+        numeric_entry(self.entry, params.field_type(field))
+        self._busy = False
+        self.combo.bind('<<ComboboxSelected>>', self._on_choice)
+        self.number.trace_add('write', self._on_number)
+        var.trace_add('write', self._show)
+        self._show()
+
+    def _special_index(self, text):
+        try:
+            value = self.params.parse_value(self.field, text)
+        except ValueError:
+            return None
+        return next((i for i, (v, _) in enumerate(self.special) if self.params.same_value(v, value)), None)
+
+    def _show(self, *_):
+        """The value (set from outside, e.g. defaults) -> drop-down and number box."""
+        if self._busy:
+            return
+        text = self.var.get()
+        i = self._special_index(text)
+        self._busy = True
+        try:
+            if i is not None:
+                self.combo.current(i)
+                self.entry.pack_forget()
+            else:
+                self.combo.current(len(self.special))
+                self.number.set(text)
+                self.entry.pack(side='left', padx=(6, 0))
+        finally:
+            self._busy = False
+
+    def _set(self, text):
+        self._busy = True
+        try:
+            self.var.set(text)
+        finally:
+            self._busy = False
+
+    def _on_choice(self, event=None):
+        i = self.combo.current()
+        if i < len(self.special):
+            self.entry.pack_forget()
+            self._set(str(self.special[i][0]))
+        else:   # "enter a number": an empty box (no surprising default), to be filled in
+            if self._special_index(self.number.get()) is not None:
+                self.number.set('')
+            self.entry.pack(side='left', padx=(6, 0))
+            self._set(self.number.get())
+            self.entry.focus_set()
+
+    def _on_number(self, *_):
+        if not self._busy and self.combo.current() == len(self.special):
+            self._set(self.number.get())
+
+    def mark_invalid(self, invalid):
+        self.entry.configure(style='Invalid.TEntry' if invalid else 'TEntry')

@@ -17,7 +17,8 @@ STRINGS = {
         'crop_auto': '게임별 자동',
         'crop_manual': '직접 지정',
         'crop_help': '점수·생명·시계처럼 바뀌기만 하고 판단에 쓸모없는 띠를 잘라내면, 같은 상황이 점수만 달라서 다른 상태로 '
-                     '취급되거나 kNN 거리에 잡음이 섞이는 일이 줄어듭니다. -1 은 게임별 자동(점수판만 있는 게임만 자름), 0 은 자르지 않음(논문).',
+                     '취급되거나 kNN 거리에 잡음이 섞이는 일이 줄어듭니다. 아래 "위쪽/아래쪽 자르기"에서 고릅니다: 게임별 자동(점수판만 있는 '
+                     '게임만 자름) / 자르지 않음(논문) / 직접 입력(줄 수).',
         'tab_reward': '보상',
         'reward_formula': '에이전트 보상 = 변환(게임 보상) + step_reward  [+ life_loss_reward: 생명을 잃을 때]  [+ game_over_reward: 게임이 끝날 때]\n'
                           'return 계산 때 추가: 생명을 잃기 k step 전 상태에 −death_penalty·decay^k (죽기 직전 구간만 낮춤)',
@@ -191,6 +192,10 @@ STRINGS = {
         'conflict_game': '게임',
         'conflict_mark': '≠  학습 때 값: {value}',
         'value_empty': '(비어 있음)',
+        'value_manual': '직접 입력…',
+        'side_progress': '학습 현황',
+        'side_settings': '학습 설정',
+        'settings_note': '이번 학습에 쓰인 설정입니다. • 표시와 강조된 값은 기본값(논문값)과 다른 값입니다.',
         'mode_new': '새로 학습',
         'mode_continue': '이어서 학습: {name}',
         'presets_empty': '저장된 설정이 없습니다. 게임의 설정 화면에서 "이 게임 설정 저장"을 누르거나, 아래 "모든 게임에 권장값 저장"을 쓰세요.',
@@ -211,9 +216,10 @@ STRINGS = {
         'crop_info': '{mode}: {top} rows at the top, {bottom} at the bottom -> the remaining {left} rows are rescaled to 84x84',
         'crop_auto': 'per game',
         'crop_manual': 'manual',
-        'crop_help': 'Cutting bands that only show the score, lives or clocks stops the same situation from counting as a '
-                     'different state because the score differs, and removes noise from kNN distances. -1 = per game '
-                     '(only games whose band holds just the score), 0 = no cut (paper).',
+        'crop_help': 'Cutting bands that only change (score, lives, clock) keeps the same situation from becoming a '
+                     'different state just because the score differs, and keeps that noise out of the kNN distances. '
+                     'Choose below in "Crop top / Crop bottom": per game (auto; only games with a pure score band) / '
+                     'no cut (paper) / a number of rows.',
         'tab_reward': 'Reward',
         'reward_formula': 'agent reward = transform(game reward) + step_reward  [+ life_loss_reward when a life is lost]  [+ game_over_reward when the game ends]\n'
                           'when returns are computed: -death_penalty·decay^k for the state k steps before a lost life',
@@ -390,6 +396,10 @@ STRINGS = {
         'conflict_game': 'Game',
         'conflict_mark': '≠  trained with: {value}',
         'value_empty': '(empty)',
+        'value_manual': 'enter a number…',
+        'side_progress': 'Progress',
+        'side_settings': 'Settings',
+        'settings_note': 'The settings of this run. Values marked • (highlighted) differ from the default (paper value).',
         'mode_new': 'New training',
         'mode_continue': 'Continuing: {name}',
         'presets_empty': 'No saved settings yet. Use "Save settings for this game" on a game\'s page, or '

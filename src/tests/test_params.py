@@ -15,6 +15,7 @@ ALL_CONFIGS = [a.config_cls for a in list_algorithms()] + [AtariConfig, RewardCo
 def test_every_field_is_documented_and_defaults_are_valid(cls):
     for f in params.fields_of(cls):
         assert f.metadata.get('desc_ko') and f.metadata.get('desc_en'), f.name
+        assert f.metadata.get('name_ko') and f.metadata.get('name_en'), f.name   # shown as '한글 이름 (변수명)'
         assert f.metadata.get('source') in (params.PAPER, params.ORIGINAL, params.REIMPL, params.OPTION)
     params.validate(cls())
 

@@ -70,6 +70,25 @@ def test_paper_filter_and_saved_settings(tmp_path):
         form.rows['epsilon_decay_steps'][1].set('10000')
         pump(root, 0.1)
         assert form.name_labels['epsilon_start'].cget('text').endswith('•')   # changed from the default
+        assert form.name_labels['knn'].cget('text') == '이웃 수 k (knn)'          # readable name (variable name)
+        knn_entry = form.rows['knn'][2]
+        knn_entry.delete(0, 'end')
+        knn_entry.insert(0, 'abc')                                          # numbers only
+        assert form.rows['knn'][1].get() == ''
+        knn_entry.insert(0, '11')
+        # values with a meaning of their own are chosen by name
+        from gui.widgets import ValueChoice
+        crop = params.forms[AtariConfig].rows['crop_top']
+        assert isinstance(crop[2], ValueChoice) and crop[2].combo.get() == '게임별 자동'
+        crop[2].combo.current(len(crop[2].special))                         # "enter a number"
+        crop[2]._on_choice()
+        crop[2].number.set('20')
+        assert crop[1].get() == '20' and '20' in params.crop_info.cget('text')
+        crop[2].combo.current(1)                                            # no cut
+        crop[2]._on_choice()
+        assert crop[1].get() == '0'
+        crop[1].set('-1')                                                   # set from outside (defaults)
+        assert crop[2].combo.get() == '게임별 자동'
         assert not form.name_labels['knn'].cget('text').endswith('•')
         params._save_preset()
         assert presets.load('MsPacman')['values']['MFECConfig'] == {'epsilon_start': 1.0,
@@ -217,6 +236,15 @@ def test_select_game_set_parameters_and_train(tmp_path, theme_name):
         assert isinstance(train, TrainPage)
 
         assert wait_for(root, lambda: train.state == 'running' and train.rewards)
+        # the settings of this run, on the second tab of the right panel
+        texts = [w.cget('text') for w in train.settings_box.winfo_children()]
+        assert '사용할 행동  •' in texts and 'NOOP,FIRE,RIGHT,LEFT,LEFTFIRE' in texts and '게임별 자동' in texts
+        # content shorter than the panel does not scroll (no gap above it)
+        progress = train.side.nametowidget(train.side.tabs()[0])
+        progress.canvas.yview_scroll(5, 'units')
+        pump(root, 0.1)
+        if progress.inner.winfo_height() <= progress.canvas.winfo_height():
+            assert progress.canvas.yview()[0] == 0.0
         train._toggle_pause()                                 # pause / resume
         assert train.state == 'paused' and train.bridge.pause_event.is_set()
         train._toggle_pause()
@@ -259,7 +287,7 @@ def test_select_game_set_parameters_and_train(tmp_path, theme_name):
         assert params._algo_tab.name_labels['knn'].cget('text').endswith('≠')
         assert '11' in params._algo_tab.conflict_labels['knn'].cget('text')
         assert '⚠ 1' in params.notebook.tab(params._algo_tab.tab, 'text')
-        assert '2' in params.start_info.cget('text') and 'knn' in params.start_info.cget('text')
+        assert '2' in params.start_info.cget('text') and '이웃 수 k' in params.start_info.cget('text')
         params.start()
         assert isinstance(app.page, ParamPage)                # did not start
         from gui.param_page import ConflictDialog

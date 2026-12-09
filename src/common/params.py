@@ -22,11 +22,14 @@ SOURCE_LABELS = {
 }
 
 
-def param(default, *, ko, en, source=OPTION, choices=None, minimum=None, maximum=None, widget=None,
-          continue_ok=False, per_run=False):
+def param(default, *, ko, en, name_ko=None, name_en=None, source=OPTION, choices=None, minimum=None, maximum=None,
+          widget=None, special=None, continue_ok=False, per_run=False):
     """Declare a config field.
 
     ko / en      short description shown in the GUI and in ``--help``
+    name_ko / name_en   short name shown in the GUI, e.g. '이웃 수 k' -> "이웃 수 k (knn)"
+    special      values with a meaning of their own, {value: (ko, en)}, e.g. {-1: ('게임별 자동',
+                 'per game')}; the GUI offers them by name in a drop-down (plus "enter a number")
     source       PAPER, ORIGINAL or OPTION
     choices      allowed values (shown as a drop-down)
     minimum / maximum   inclusive bounds for numbers
@@ -38,8 +41,9 @@ def param(default, *, ko, en, source=OPTION, choices=None, minimum=None, maximum
                  with a game's settings, not compared when continuing
     """
     return dataclasses.field(default=default, metadata={
-        'desc_ko': ko, 'desc_en': en, 'source': source, 'choices': choices,
-        'min': minimum, 'max': maximum, 'widget': widget, 'continue_ok': continue_ok, 'per_run': per_run})
+        'desc_ko': ko, 'desc_en': en, 'name_ko': name_ko, 'name_en': name_en, 'source': source, 'choices': choices,
+        'min': minimum, 'max': maximum, 'widget': widget, 'special': special, 'continue_ok': continue_ok,
+        'per_run': per_run})
 
 
 def fields_of(config_cls):
@@ -79,6 +83,26 @@ def default_of(f):
 
 def description(f, lang='ko'):
     return f.metadata.get('desc_' + lang) or f.metadata.get('desc_en', '')
+
+
+def short_name(f, lang='ko'):
+    """The field's name in words ('이웃 수 k'), or its variable name."""
+    return f.metadata.get('name_' + lang) or f.metadata.get('name_en') or f.name
+
+
+def display_name(f, lang='ko'):
+    """'이웃 수 k (knn)': readable name with the variable name (used on the command line)."""
+    name = short_name(f, lang)
+    return f.name if name == f.name else '%s (%s)' % (name, f.name)
+
+
+def value_label(f, value, lang='ko'):
+    """A special value by its name ('게임별 자동' for -1), else None."""
+    special = f.metadata.get('special') or {}
+    for v, labels in special.items():
+        if same_value(v, value):
+            return labels[0] if lang == 'ko' else labels[1]
+    return None
 
 
 def parse_value(f, value):
