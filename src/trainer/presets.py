@@ -143,12 +143,18 @@ def backup(game_ids):
 
 
 # ------------------------------------------------------------------ recommended
-# Values that worked better than the paper defaults in our MsPacman runs (see
-# README, "Recommended settings"). Only fields that differ from the defaults.
+# Starting values instead of the paper defaults (see README, "Recommended
+# settings", for the reasons). Only fields that differ from the defaults.
 RECOMMENDED = {
-    'MFECConfig': {'epsilon_start': 1.0, 'epsilon_end': 0.005, 'epsilon_decay_steps': 10_000},
-    'AtariConfig': {},           # sticky actions 0, life loss ends the episode: already the defaults
-    'RewardConfig': {'reward_transform': 'raw', 'death_penalty': 0.0, 'death_penalty_decay': 0.95},
+    # discount < 1: a reward soon is worth more than the same reward later, so the agent goes for nearby
+    # rewards instead of idling (0.99: 100 steps later counts 37%); epsilon: explore first
+    'MFECConfig': {'discount': 0.99, 'epsilon_start': 1.0, 'epsilon_end': 0.005, 'epsilon_decay_steps': 10_000},
+    # sticky actions 0 and "life loss ends the episode" are already the defaults: dying ends the
+    # episode (no rewards after it), and MFEC updates its memory after every life
+    'AtariConfig': {},
+    # log: big rewards do not drown out small ones; death penalty on the same scale (10 ~ 4 pellets
+    # of Ms. Pac-Man); no step reward: with episodes that end at a death it would favour dying sooner
+    'RewardConfig': {'reward_transform': 'log', 'step_reward': 0.0, 'death_penalty': 10.0, 'death_penalty_decay': 0.94},
     'TrainerConfig': {'epochs': 250},   # 250 x 10,000 steps x 4 frames = 10M frames (NEC paper, Table 3)
 }
 

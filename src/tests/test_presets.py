@@ -61,10 +61,11 @@ def test_recommended_for_all_games_with_backup(settings_dir):
     assert len(presets.list_saved()) == len(ids)
     p = presets.load('Qbert')
     mfec = presets.build_config(p, MFECConfig)
-    assert (mfec.epsilon_start, mfec.epsilon_decay_steps, mfec.knn) == (1.0, 10_000, 11)
+    assert (mfec.epsilon_start, mfec.epsilon_decay_steps, mfec.knn, mfec.discount) == (1.0, 10_000, 11, 0.99)
     reward = presets.build_config(p, RewardConfig)
-    assert reward.reward_transform == presets.RECOMMENDED['RewardConfig']['reward_transform']
-    assert reward.death_penalty_decay == 0.95
+    assert reward.reward_transform == presets.RECOMMENDED['RewardConfig']['reward_transform'] == 'log'
+    assert (reward.death_penalty, reward.death_penalty_decay, reward.step_reward) == (10.0, 0.94, 0.0)
+    assert presets.build_config(p, AtariConfig).terminal_on_life_loss
     assert presets.build_config(p, TrainerConfig).epochs == 250
     presets.delete_many(['Qbert', 'Pong'])
     assert 'Qbert' not in presets.list_saved() and len(presets.list_saved()) == len(ids) - 2

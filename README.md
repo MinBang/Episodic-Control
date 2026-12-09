@@ -145,16 +145,19 @@ Notes:
 Saved for every game (`./run.sh presets --recommended-all`, or "Recommended for all games" in the GUI's saved-settings
 window; "Recommended" on the parameter page fills them in; "Paper defaults" goes back to the paper values).
 
-| Setting | Paper default | Recommended | Evidence (Ms. Pac-Man, 15 epochs, 2 seeds, mean game score of epochs 11-15) |
+| Setting | Paper default | Recommended | Why |
 |---|---|---|---|
-| ε | 0.005 fixed | 1.0 → 0.005 over 10,000 steps | earlier runs: slow decay (100,000 steps) scored far lower |
-| `reward_transform` | clip [-1, 1] | **raw** | clip 1,123 → raw **1,319**; the NEC paper's MFEC numbers are unclipped too |
-| `death_penalty` (decay 0.95) | 0 | 0 (off) | P=10: 966, P=30: 778 (longer lives with P=10, but lower scores) |
-| `life_loss_reward` | 0 | 0 | with discount 1 it changes no decision (same states and scores as 0) |
+| ε | 0.005 fixed | 1.0 → 0.005 over 10,000 steps | measured: slow decay (100,000 steps) scored far lower |
+| discount γ (MFEC) | 1.0 | **0.99** | reasoning, not measured: a reward soon is worth more than later (100 steps later: 37%), so the agent goes for nearby rewards instead of idling; rewards are never negative, so dying never pays. 0.98 is stronger but weakens longer plans (power pellet → ghosts) |
+| `reward_transform` | clip [-1, 1] | **log** | big rewards (ghosts 1,600) do not drown out pellets (10). Measured with γ = 1 (15 epochs): clip 1,123, raw 1,319, log 1,151; log was chosen for γ 0.99 + death penalty, not measured |
+| `death_penalty` P / decay λ | 0 / 0.95 | **10 / 0.94** | on the log scale a pellet is ~2.4, so P = 10 is ~4 pellets just before a death (λ 0.94: half after 11 steps). P = 100 would outweigh every nearby reward and make the agent overly cautious. Measured with clip and γ = 1: P = 10 lowered the score (966), so check it |
+| `step_reward` | 0 | 0 | with episodes that end at a death, a negative step reward makes dying sooner pay off; for urgency use γ < 1 |
+| `life_loss_reward` | 0 | 0 | with γ = 1 it changes no decision (measured) |
+| life loss ends the episode | on | on | off: rewards after the respawn still count, so a death costs only P; and MFEC writes its memory once per game instead of once per life |
 | sticky actions | 0 | 0 | with 0.25 the max update kept a better stored value for 86% (instead of 63.5%) of revisits |
 | `epochs` | 5000 | 250 | = 10M frames, the point of the reported scores |
 
-These are small experiments on one game; treat them as a starting point, not as tuned values for every game.
+The measurements are small experiments on one game and the rest is reasoning: treat the values as a starting point, not as tuned values for every game. NEC keeps its own paper discount (0.99).
 
 ## Structure
 
