@@ -1,0 +1,8 @@
+# Python >= 3.9. Tested with numpy 2.5, pillow 13, gymnasium 1.4, ale-py 0.12, hnswlib 0.8.
+numpy>=1.24
+pillow>=10.0
+gymnasium>=1.0
+ale-py>=0.10        # Atari emulator; ROMs are bundled since 0.9
+pytest>=7.0         # tests (src/tests)
+# hnswlib (approximate kNN, MFEC knn_index=approx) is installed separately by install.sh:
+# it is built from source (needs g++ and python3-dev). Without it MFEC uses the exact index.
