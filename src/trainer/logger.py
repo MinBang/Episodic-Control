@@ -7,13 +7,18 @@ import time
 from pathlib import Path
 
 
+# the repository folder (next to install.sh / run.sh); runs/ is created there
+PROJECT_DIR = Path(__file__).resolve().parents[2]
+
+
 def resolve_output_dir(output_dir):
-    """Relative output folders are relative to src/ (or to $EPISODIC_RUNS_ROOT,
-    which the tests use so that they never touch real runs)."""
+    """Relative output folders are relative to the project folder (next to
+    install.sh), or to $EPISODIC_RUNS_ROOT, which the tests use so that they
+    never touch real runs."""
     base = Path(output_dir)
     if not base.is_absolute():
         root = os.environ.get('EPISODIC_RUNS_ROOT')
-        base = (Path(root) if root else Path(__file__).resolve().parent.parent) / base
+        base = (Path(root) if root else PROJECT_DIR) / base
     return base
 
 

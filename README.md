@@ -17,7 +17,7 @@ the code is now reorganised into an environment-independent algorithm (`src/rl`)
 
 What it does:
 - installs the system packages `python3-venv python3-tk fonts-nanum fontconfig xauth` (asks for the sudo password)
-- creates the virtual environment `.venv` and installs `src/requirements.txt` (numpy, pillow, gymnasium, ale-py) and hnswlib (fast kNN, compiled)
+- creates the virtual environment `.venv` and installs `requirements.txt` (numpy, pillow, gymnasium, ale-py) and hnswlib (fast kNN, compiled)
 - generates screenshots of the 104 Atari games for the GUI (`src/.cache/thumbnails`)
 
 Options: `--no-sudo` (without sudo: uses uv's Python, and the GUI may fall back to English), `--recreate`, `--test`, `--venv DIR`.
@@ -44,14 +44,19 @@ Options: `--no-sudo` (without sudo: uses uv's Python, and the GUI may fall back 
   - **Saved settings per game**: "Save for this game" stores the values that differ from the defaults in
     `src/.settings/games/<Game>.json`; the next time that game is opened, these values are used instead of the defaults
     (changed fields are marked with •). "Delete saved" removes them. Without the GUI: `./run.sh train --game MsPacman --use-saved`.
-  - **Results tab** (and the "N saved runs" button): earlier runs of the game with status, epochs, steps, best game score.
-    **Load settings and continue** fills every tab with that run's settings and its checkpoint as `resume`; "Start" then
-    continues in the same run folder (ε, k etc. may be changed; `state_dim`, `buffer_size`, `projection` may not).
-    **Test only** is a demo of the stored agent: no learning and no memory updates, ε = 0 by default (always the action with
+  - **Start from** (bottom bar): **New training (empty memory)** is the default every time the page opens, also after
+    coming back from a training. Choosing a saved run there (or **Continue from this run** in the results tab) fills
+    every tab with the settings that run was trained with; the button becomes **Continue ▶** and training goes on in the
+    same run folder. A run can only be continued with its own settings: only `epochs` (to go further),
+    `checkpoint_every` and `output_dir` may change. Any other difference is marked in red next to the field
+    ("≠ trained with: …", the tab shows ⚠ and a count) and **Continue** opens a list of the differences with
+    **Use the trained values** or **Train anew with these settings**. The same check runs without the GUI (`--resume`).
+  - **Results tab**: earlier runs of the game with status, epochs, steps, best game score; check boxes to delete several.
+    **Demo** plays the stored agent: no learning and no memory updates, ε = 0 by default (always the action with
     the highest value; ties are broken at random), one epoch at real speed with the screen on. The checkpoint is not changed;
     results go to `test_results.csv`. Continuing a run is different: it keeps exploring with its ε schedule and keeps
     updating the memory. Without the GUI:
-    `./run.sh train --game MsPacman --resume src/runs/<run>/checkpoint_latest.pkl [--test-only [--test-epsilon 0]] [--test-steps N]`.
+    `./run.sh train --game MsPacman --resume runs/<run>/checkpoint_latest.pkl [--test-only [--test-epsilon 0]] [--test-steps N]`.
   - **Reported scores** (top right): MFEC / NEC / DQN / A3C scores at 10M frames and how many epochs that is with the current
     `steps_per_epoch` x `frame_skip` (default 250 epochs). The training view shows the MFEC number and the progress towards 10M frames.
   - **Environment → score board crop** (`crop_top`, `crop_bottom`, rows of the 210-row screen): -1 (default) = per game,
@@ -89,11 +94,13 @@ Options: `--no-sudo` (without sudo: uses uv's Python, and the GUI may fall back 
 ./run.sh games                                    # list of games
 ```
 
-Ctrl+C stops after the current episode and saves a checkpoint. To continue (same folder, the run's own settings unless
-given): `--resume src/runs/<run>/checkpoint_latest.pkl`; add `--test-only` to only test that agent.
+Ctrl+C stops after the current episode and saves a checkpoint. To continue (same folder, the run's own settings; only
+`--epochs`, `--checkpoint-every` may be given): `--resume runs/<run>/checkpoint_latest.pkl`; add `--test-only` to only
+test that agent.
 
 ### Results
-Each run is saved under `src/runs/<Game>_<algo>_<time>/`:
+Each run is saved under `runs/<Game>_<algo>_<time>/` (next to `install.sh`; runs of older versions in `src/runs/` are
+still listed and can be continued or moved to `runs/`):
 `config.json` (all parameters), `summary.json` (status, epochs, best scores), `episodes.csv` (per episode, incl. new / repeated / replaced memory entries), `results.csv` / `test_results.csv` (per epoch), `checkpoint_latest.pkl`.
 
 ## Recommended settings
@@ -117,8 +124,10 @@ These are small experiments on one game; treat them as a starting point, not as 
 ```
 install.sh             installs system packages, .venv and Python packages, and creates the game screenshots
 run.sh                 runs the GUI or main.py commands with .venv
+requirements.txt       Python packages
+runs/                  results of the trainings (created on the first run, not in git)
 src/
-├── main.py / requirements.txt
+├── main.py
 ├── common/params.py   parameter metadata → GUI form and CLI arguments generated automatically
 ├── rl/                algorithms (no environment dependencies)
 │   ├── base.py        Agent interface (act / observe / end_episode)

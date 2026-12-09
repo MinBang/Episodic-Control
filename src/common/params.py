@@ -7,6 +7,7 @@ the command line arguments, so a new algorithm only has to declare its config.
 """
 import argparse
 import dataclasses
+import math
 from dataclasses import MISSING
 
 # Where a default value comes from. Shown next to the value in the GUI.
@@ -20,7 +21,8 @@ SOURCE_LABELS = {
 }
 
 
-def param(default, *, ko, en, source=OPTION, choices=None, minimum=None, maximum=None, widget=None):
+def param(default, *, ko, en, source=OPTION, choices=None, minimum=None, maximum=None, widget=None,
+          continue_ok=False, per_run=False):
     """Declare a config field.
 
     ko / en      short description shown in the GUI and in ``--help``
@@ -28,14 +30,34 @@ def param(default, *, ko, en, source=OPTION, choices=None, minimum=None, maximum
     choices      allowed values (shown as a drop-down)
     minimum / maximum   inclusive bounds for numbers
     widget       GUI hint for str fields: 'file' or 'dir' adds a browse button
+    continue_ok  may differ from the trained run's value when a run is continued
+                 (e.g. the number of epochs); every other field must stay the same
+    per_run      belongs to one start of a run, not to the settings (e.g. the
+                 checkpoint to continue): not on the parameter page, never saved
+                 with a game's settings, not compared when continuing
     """
     return dataclasses.field(default=default, metadata={
         'desc_ko': ko, 'desc_en': en, 'source': source, 'choices': choices,
-        'min': minimum, 'max': maximum, 'widget': widget})
+        'min': minimum, 'max': maximum, 'widget': widget, 'continue_ok': continue_ok, 'per_run': per_run})
 
 
 def fields_of(config_cls):
     return [f for f in dataclasses.fields(config_cls) if f.init]
+
+
+def setting_fields(config_cls):
+    """Fields that are settings (shown on the parameter page, saved per game)."""
+    return [f for f in fields_of(config_cls) if not f.metadata.get('per_run')]
+
+
+def same_value(a, b):
+    """Equal, with a tolerance for floats (0.1 typed vs 0.1 read from JSON)."""
+    if isinstance(a, float) or isinstance(b, float):
+        try:
+            return math.isclose(float(a), float(b), rel_tol=1e-9, abs_tol=1e-12)
+        except (TypeError, ValueError):
+            return False
+    return a == b
 
 
 def field_type(f):

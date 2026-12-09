@@ -64,6 +64,8 @@ class PresetManager(tk.Toplevel):
             self.view.insert('', 'end', iid=g, text=self.titles.get(g, g),
                              values=('☐', n, p.get('saved_at', '').replace('T', ' ')))
         self._update_buttons()
+        if not self.games:
+            self.info.configure(text=self.tr('presets_empty'))
         self.page.refresh_saved()   # badges on the game tiles
 
     def _update_buttons(self):

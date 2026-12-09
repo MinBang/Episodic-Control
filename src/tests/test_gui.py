@@ -209,8 +209,11 @@ def test_select_game_set_parameters_and_train(tmp_path, theme_name):
         form.rows['epochs'][1].set('2')
         form.rows['steps_per_epoch'][1].set('150')
         form.rows['output_dir'][1].set(str(tmp_path))
-        params._start()
+        assert params.start_run is None and params.start_combo.current() == 0   # default: empty memory
+        assert 'resume' not in form.rows                     # not a setting: chosen with the start point
+        params.start()
         train = app.page
+        assert train.experiment.trainer_config.resume == ''
         assert isinstance(train, TrainPage)
 
         assert wait_for(root, lambda: train.state == 'running' and train.rewards)
@@ -236,13 +239,56 @@ def test_select_game_set_parameters_and_train(tmp_path, theme_name):
         params._refresh_runs()
         mine = [i for i, r in enumerate(params.runs) if str(r.path).startswith(str(tmp_path))]
         assert len(mine) == 1
+        assert params.start_run is None                       # back from training: new again by default
         params.runs_view.selection_set(str(mine[0]))
         pump(root, 0.1)
         run = params._selected_run()
-        params._load_selected_run()
         tform = params.forms[TrainerConfig]
-        assert tform.rows['resume'][1].get() == str(run.checkpoint)
+        tform.rows['epochs'][1].set('99')
+        params._algo_tab.rows['knn'][1].set('5')
+        params._continue_selected_run()                       # start point = this run, its settings loaded
+        assert params.start_run.path == run.path and params.start_combo.current() == 1
+        assert params._algo_tab.rows['knn'][1].get() == '11'
         assert int(tform.rows['epochs'][1].get().replace('_', '')) > run.epochs_done    # room to continue
+        assert params.start_btn.cget('text') == app.tr('start_continue')
+        # a changed setting is marked and blocks continuing
+        params._algo_tab.rows['knn'][1].set('5')
+        params.forms[RewardConfig].rows['reward_transform'][1].set('raw')
+        params._update_start_info()
+        assert params._algo_tab.conflicts == {'knn': 11}
+        assert params._algo_tab.name_labels['knn'].cget('text').endswith('≠')
+        assert '11' in params._algo_tab.conflict_labels['knn'].cget('text')
+        assert '⚠ 1' in params.notebook.tab(params._algo_tab.tab, 'text')
+        assert '2' in params.start_info.cget('text') and 'knn' in params.start_info.cget('text')
+        params.start()
+        assert isinstance(app.page, ParamPage)                # did not start
+        from gui.param_page import ConflictDialog
+        dialogs = [w for w in root.winfo_children() if isinstance(w, ConflictDialog)]
+        assert len(dialogs) == 1
+        dialogs[0]._revert()                                  # take the trained values (epochs kept)
+        pump(root, 0.3)
+        assert params._algo_tab.rows['knn'][1].get() == '11' and params._algo_tab.conflicts == {}
+        assert params.forms[RewardConfig].rows['reward_transform'][1].get() == 'clip'
+        assert params.start_info.cget('text').startswith('✓')
+        params.start_combo.current(0)                         # back to a new training
+        params._on_start_from()
+        assert params.start_run is None and params.start_btn.cget('text') == app.tr('start')
+        params._continue_selected_run()
+        tform.rows['epochs'][1].set(str(run.epochs_done + 1))
+        params._update_start_info()
+        assert params.start_info.cget('text').startswith('✓')
+        params.start()                                        # continue in the same folder
+        cont = app.page
+        assert isinstance(cont, TrainPage) and cont.experiment.trainer_config.resume == str(run.checkpoint)
+        assert wait_for(root, lambda: cont.state == 'finished')
+        assert cont.bridge.trainer.logger.run_dir == run.path
+        cont._back_to_params()
+        params = app.page
+        params._refresh_runs()
+        assert len(params.runs) == 1 and params.runs[0].epochs_done == run.epochs_done + 1
+        params.runs_view.selection_set('0')
+        pump(root, 0.1)
+        run = params._selected_run()
         ckpt = run.checkpoint.read_bytes()
         params.test_steps_var.set('60')
         params.test_realtime_var.set(False)

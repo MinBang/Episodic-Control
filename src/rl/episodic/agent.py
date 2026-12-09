@@ -124,20 +124,6 @@ class MFECAgent(Agent):
         self.death_penalty = float(getattr(reward_config, 'death_penalty', 0.0))
         self.death_penalty_decay = float(getattr(reward_config, 'death_penalty_decay', 0.0))
 
-    # the memory was built with these; they cannot change for a stored agent
-    FIXED_WHEN_CONTINUING = ('state_dim', 'buffer_size', 'projection')
-
-    def update_config(self, config):
-        """Continue with new parameters (k, discount, epsilon schedule ...)."""
-        for name in self.FIXED_WHEN_CONTINUING:
-            old, new = getattr(self.config, name), getattr(config, name)
-            if old != new:
-                raise ValueError('%s cannot change when continuing a trained agent (%r -> %r)' % (name, old, new))
-        self.config = config
-        self.qec_table.knn = config.knn
-        self.qec_table.set_index(config.knn_index, config.approx_ef)   # rebuilds only if changed
-        self.epsilon = self._epsilon()
-
     def stats(self):
         """Numbers for the GUI / logs.
 

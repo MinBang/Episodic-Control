@@ -1,12 +1,14 @@
 """Finished / stopped runs on disk, for continuing or testing them.
 
-A run folder (``src/runs/<Game>_<algo>_<time>/``) has ``config.json``, the CSV
-files, ``checkpoint_latest.pkl`` and ``summary.json``. Older folders without
-``summary.json`` are summarised from ``results.csv``.
+A run folder (``runs/<Game>_<algo>_<time>/`` next to install.sh) has
+``config.json``, the CSV files, ``checkpoint_latest.pkl`` and ``summary.json``.
+Older folders without ``summary.json`` are summarised from ``results.csv``.
+Runs of older versions in ``src/runs/`` are listed too.
 """
 import csv
 import dataclasses
 import json
+import os
 import shutil
 import time
 from pathlib import Path
@@ -96,6 +98,74 @@ class RunInfo:
         return self.summary.get('status') == 'finished' or (epochs and self.epochs_done >= epochs)
 
 
+# ------------------------------------------------------------ continuing a run
+SECTIONS = ('algo_config', 'env_config', 'reward_config', 'trainer_config')
+
+
+@dataclasses.dataclass
+class Conflict:
+    """A setting that differs from the one the run was trained with."""
+    section: str      # 'game', 'algorithm' or one of SECTIONS
+    name: str         # field name
+    trained: object   # value in the run's config.json
+    current: object   # value given now
+
+
+class ContinueConflict(ValueError):
+    """Continuing a run with other settings than it was trained with."""
+
+    def __init__(self, run_name, conflicts, changeable=()):
+        self.run_name = run_name
+        self.conflicts = list(conflicts)
+        self.changeable = list(changeable)
+        lines = ['  %s: trained with %r, now %r' % (c.name, c.trained, c.current) for c in self.conflicts]
+        super().__init__('%s can only be continued with the settings it was trained with%s. Different:\n%s' % (
+            run_name, (' (only %s may change)' % ', '.join(self.changeable)) if self.changeable else '',
+            '\n'.join(lines)))
+
+
+def changeable_fields(exp):
+    """Names of the settings that may change when a run is continued."""
+    out = []
+    for key in SECTIONS:
+        cfg = getattr(exp, key)
+        if cfg is not None:
+            out += [f.name for f in params.fields_of(type(cfg)) if f.metadata.get('continue_ok')]
+    return out
+
+
+def config_conflicts(section, trained, current):
+    """Conflicts between two configs of the same class (continue_ok / per_run
+    fields may differ)."""
+    out = []
+    for f in params.fields_of(type(trained)):
+        if f.metadata.get('continue_ok') or f.metadata.get('per_run'):
+            continue
+        a, b = getattr(trained, f.name), getattr(current, f.name)
+        if not params.same_value(a, b):
+            out.append(Conflict(section, f.name, a, b))
+    return out
+
+
+def continue_conflicts(run, exp, compare_algo=True):
+    """Settings of ``exp`` that differ from the ones ``run`` was trained with
+    (its config.json; old runs: their old behaviour). Empty = it may continue.
+    ``compare_algo=False``: the algorithm parameters are taken from the
+    checkpoint, so they are not compared."""
+    trained = run.experiment()
+    out = []
+    if trained.game_id and trained.game_id != exp.game_id:
+        out.append(Conflict('game', 'game', trained.game_id, exp.game_id))
+    if trained.algorithm != exp.algorithm:
+        out.append(Conflict('algorithm', 'algorithm', trained.algorithm, exp.algorithm))
+        compare_algo = False
+    for key in SECTIONS:
+        if key == 'algo_config' and (not compare_algo or exp.algo_config is None):
+            continue
+        out += config_conflicts(key, getattr(trained, key), getattr(exp, key))
+    return out
+
+
 # values that config.json files written before a field existed implicitly used
 LEGACY_VALUES = {'AtariConfig': {'crop_top': 0, 'crop_bottom': 0}}
 
@@ -164,11 +234,18 @@ def run_base_dir(output_dir='runs'):
     return resolve_output_dir(output_dir)
 
 
+# where older versions saved runs (still listed, so nothing gets lost)
+LEGACY_RUNS_DIR = SRC_DIR / 'runs'
+
+
 def list_runs(game_id=None, output_dirs=('runs',)):
-    """Runs (newest first), optionally only those of ``game_id``."""
+    """Runs (newest first), optionally only those of ``game_id``. Without
+    $EPISODIC_RUNS_ROOT the old ``src/runs`` folder is included."""
+    bases = [run_base_dir(out) for out in output_dirs]
+    if not os.environ.get('EPISODIC_RUNS_ROOT'):
+        bases.append(LEGACY_RUNS_DIR)
     seen, runs = set(), []
-    for out in output_dirs:
-        base = run_base_dir(out)
+    for base in bases:
         if not base.is_dir():
             continue
         for d in base.iterdir():

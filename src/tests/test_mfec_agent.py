@@ -123,14 +123,14 @@ def test_memory_statistics():
     assert st['repeat_rate'] == pytest.approx(2 / 7.0)
 
 
-def test_switching_the_index_when_continuing():
+def test_rebuilding_the_index_keeps_the_memory():
     env = ChainEnv()
     agent = MFECAgent(env.observation_shape, env.num_actions, MFECConfig(buffer_size=1000, knn_index='exact'), seed=0)
     for _ in range(5):
         run_episode(env, agent)
     s = agent.embedding(env.reset()[0])
     before = agent.qec_table.estimate_all(s)
-    agent.update_config(MFECConfig(buffer_size=1000, knn_index='approx'))
+    agent.qec_table.set_index('approx', 100)
     assert np.allclose(agent.qec_table.estimate_all(s), before)          # same memory, rebuilt index
 
 

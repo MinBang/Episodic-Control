@@ -10,6 +10,7 @@ import math
 import queue
 import time
 import tkinter as tk
+from pathlib import Path
 from tkinter import messagebox, ttk
 
 from PIL import Image, ImageTk
@@ -80,9 +81,14 @@ class TrainPage(ttk.Frame):
         ttk.Label(top, text='  ·  %s' % self.experiment.algorithm.upper(), style='PanelMuted.TLabel').pack(
             side='left', pady=(6, 0))
         if self.test_mode:
-            tk.Label(top, text=self.tr('test_mode_badge', eps='%g' % self.test_epsilon),
-                     bg=theme.SOURCE_COLORS['original'], fg=theme.BADGE_TEXT,
-                     font=self.fonts.small, padx=8).pack(side='left', padx=12, pady=(6, 0))
+            badge, color = self.tr('test_mode_badge', eps='%g' % self.test_epsilon), 'original'
+        elif self.experiment.trainer_config.resume:   # continuing a saved run
+            badge = self.tr('mode_continue', name=Path(self.experiment.trainer_config.resume).parent.name)
+            color = 'paper'
+        else:
+            badge, color = self.tr('mode_new'), 'option'
+        tk.Label(top, text=badge, bg=theme.SOURCE_COLORS[color], fg=theme.BADGE_TEXT,
+                 font=self.fonts.small, padx=8).pack(side='left', padx=12, pady=(6, 0))
 
         # buttons on the right; which ones are shown depends on the state
         self.controls = ttk.Frame(top, style='Panel.TFrame')

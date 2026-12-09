@@ -50,13 +50,6 @@ class Agent(abc.ABC):
         """Called once after each episode. Returns a dict of statistics."""
         return {}
 
-    def update_config(self, config):
-        """Use new parameters when a stored agent continues (e.g. another epsilon).
-        Agents override this to allow changes; by default only an identical
-        config is accepted."""
-        if config != self.config:
-            raise ValueError('%s cannot change its parameters when continuing' % type(self).__name__)
-
     def stats(self):
         """Small dict of numbers shown in the GUI / logs (e.g. epsilon)."""
         return {}

@@ -45,13 +45,30 @@ def load(game_id):
         return None
     if not isinstance(data, dict) or not isinstance(data.get('values'), dict):
         return None
+    _drop_per_run(data['values'])
     return data
 
 
+def _drop_per_run(values):
+    """Remove what is not a setting (older versions saved the checkpoint to
+    continue, ``resume``, with the settings: the game then always continued it)."""
+    from envs import AtariConfig, RewardConfig
+    from rl import list_algorithms
+    from .config import TrainerConfig
+    classes = [AtariConfig, RewardConfig, TrainerConfig] + [a.config_cls for a in list_algorithms()]
+    for cls in classes:
+        saved = values.get(cls.__name__)
+        if isinstance(saved, dict):
+            for f in params.fields_of(cls):
+                if f.metadata.get('per_run'):
+                    saved.pop(f.name, None)
+
+
 def changed_values(config):
-    """{field: value} of ``config`` fields that differ from the defaults."""
+    """{field: value} of ``config`` settings that differ from the defaults (a
+    checkpoint to continue is not a setting and is never saved)."""
     out = {}
-    for f in params.fields_of(type(config)):
+    for f in params.setting_fields(type(config)):
         value = getattr(config, f.name)
         if value != params.default_of(f):
             out[f.name] = value
@@ -79,11 +96,12 @@ def delete(game_id):
 
 def values_for(preset, config_cls):
     """Saved {field: value} for one config class; unknown / invalid fields are dropped
-    (the file may come from an older version)."""
+    (the file may come from an older version), and so is a checkpoint path that
+    older versions saved with the settings (``resume``)."""
     if not preset:
         return {}
     saved = preset.get('values', {}).get(config_cls.__name__, {})
-    fields = {f.name: f for f in params.fields_of(config_cls)}
+    fields = {f.name: f for f in params.setting_fields(config_cls)}
     out = {}
     for name, value in saved.items():
         if name in fields:

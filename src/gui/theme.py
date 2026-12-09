@@ -114,6 +114,8 @@ def apply(root, lang, mode='light'):
     style.configure('Big.TLabel', font=f.big, foreground=ACCENT)
     style.configure('Name.TLabel', background=PANEL, font=f.mono)
     style.configure('NameChanged.TLabel', background=PANEL, font=f.mono, foreground=ACCENT)
+    style.configure('NameConflict.TLabel', background=PANEL, font=f.mono, foreground=ERROR)
+    style.configure('Conflict.TLabel', background=PANEL, foreground=ERROR, font=f.small)
     style.configure('TButton', background=PANEL, foreground=TEXT, padding=(12, 6), borderwidth=1)
     style.map('TButton', background=[('disabled', BG), ('active', TILE_HOVER)],
               foreground=[('disabled', MUTED)])

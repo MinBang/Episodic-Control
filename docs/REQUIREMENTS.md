@@ -31,15 +31,18 @@
 | R25 | 죽기 직전 구간 페널티: 생명을 잃기 k step 전 상태에 -P·λ^k (return 계산 시). life_loss_reward 는 할인율 1 에서 행동을 바꾸지 못함(측정) | `envs/reward.py` `death_penalty`, `MFECAgent.set_reward_shaping` |
 | R26 | 결과 일괄 삭제(체크박스·전체 선택), 저장 설정 삭제가 화면에 반영, 저장 설정 관리 창, 모든 게임에 권장값 저장(백업 후) | `gui/param_page.py`, `gui/preset_manager.py`, `trainer/runs.py` `delete_run`, `main.py presets` |
 | R27 | 점수판·생명·시계 띠 자르기: 게임별 자동(-1, 37개 게임을 화면 분석으로 결정) / 0 = 자르지 않음(논문), 환경 탭 미리보기, 예전 실행은 자르지 않고 이어감 | `envs/hud.py`, `envs/config.py`, `gui/param_page.py`, `docs/hud_crops.png` |
+| R28 | 시작점 선택: 기본은 항상 새로 학습(빈 메모리). 저장된 결과를 드롭다운(또는 결과 탭의 "이 결과에서 이어서 학습")으로 고르면 그 학습 설정을 불러와 같은 폴더에 이어서 학습. 설정이 학습 때와 다르면 막고 다른 파라미터를 표시·목록으로 안내(epochs·checkpoint_every·output_dir 만 변경 가능). 체크포인트 경로는 게임 설정에 저장하지 않음 | `trainer/runs.py` `continue_conflicts`, `trainer/session.py`, `common/params.py` `continue_ok`/`per_run`, `gui/param_page.py` |
+| R29 | requirements.txt 와 결과 폴더 runs/ 는 install.sh 옆(프로젝트 최상위). 예전 src/runs 도 목록에 표시 | `requirements.txt`, `trainer/logger.py`, `trainer/runs.py` |
 
 ## 2. 구조
 
 ```
 install.sh                # 시스템 패키지 + .venv + 썸네일 생성
 run.sh                    # .venv 로 src/main.py 실행
+requirements.txt          # Python 패키지
+runs/                     # 학습 결과 (첫 학습 때 생김, git 제외)
 README.md
 src/
-├── requirements.txt
 ├── main.py               # gui | train | games | thumbnails
 ├── common/params.py      # 파라미터 메타데이터(설명·출처) → GUI 폼, CLI 인자 자동 생성
 ├── rl/                   # 알고리즘 (환경 무관)

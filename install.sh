@@ -121,7 +121,7 @@ VPY="$VENV_DIR/bin/python"
 
 info "installing Python packages (requirements.txt)"
 "$VPY" -m pip install --upgrade pip >/dev/null
-"$VPY" -m pip install -r "$SRC_DIR/requirements.txt"
+"$VPY" -m pip install -r "$ROOT_DIR/requirements.txt"
 info "installing hnswlib (fast approximate kNN; compiled, needs g++ and python3-dev)"
 if ! "$VPY" -m pip install "hnswlib>=0.8"; then
     warn "hnswlib could not be built; MFEC will use the exact kNN index (slower as the memory grows)"
