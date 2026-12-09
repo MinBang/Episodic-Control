@@ -1,6 +1,7 @@
 # Model-Free Episodic Control
 
-An implementation of DeepMind's [Model-Free Episodic Control](http://arxiv.org/abs/1606.04460) (Blundell et al., 2016)
+An implementation of DeepMind's [Model-Free Episodic Control](http://arxiv.org/abs/1606.04460) (MFEC, Blundell et al., 2016)
+and its successor [Neural Episodic Control](https://arxiv.org/abs/1703.01988) (NEC, Pritzel et al., 2017)
 for Atari games, based on the latest gymnasium and ale-py releases.
 Originally a modification of [ShibiHe/Model-Free-Episodic-Control](https://github.com/ShibiHe/Model-Free-Episodic-Control);
 the code is now reorganised into an environment-independent algorithm (`src/rl`), environments (`src/envs`), a training loop (`src/trainer`) and a GUI (`src/gui`).
@@ -18,9 +19,11 @@ the code is now reorganised into an environment-independent algorithm (`src/rl`)
 What it does:
 - installs the system packages `python3-venv python3-tk fonts-nanum fontconfig xauth` (asks for the sudo password)
 - creates the virtual environment `.venv` and installs `requirements.txt` (numpy, pillow, gymnasium, ale-py) and hnswlib (fast kNN, compiled)
+- installs PyTorch for NEC: the GPU build when an NVIDIA GPU is found (about 3 GB), otherwise the CPU build (about 0.2 GB)
 - generates screenshots of the 104 Atari games for the GUI (`src/.cache/thumbnails`)
 
-Options: `--no-sudo` (without sudo: uses uv's Python, and the GUI may fall back to English), `--recreate`, `--test`, `--venv DIR`.
+Options: `--no-sudo` (without sudo: uses uv's Python, and the GUI may fall back to English), `--recreate`, `--test`, `--venv DIR`,
+`--torch-cpu` (CPU build of PyTorch even with a GPU), `--no-torch` (no PyTorch: MFEC only).
 
 ## Running
 
@@ -103,6 +106,34 @@ Each run is saved under `runs/<Game>_<algo>_<time>/` (next to `install.sh`; runs
 still listed and can be continued or moved to `runs/`):
 `config.json` (all parameters), `summary.json` (status, epochs, best scores), `episodes.csv` (per episode, incl. new / repeated / replaced memory entries), `results.csv` / `test_results.csv` (per epoch), `checkpoint_latest.pkl`.
 
+## NEC (Neural Episodic Control)
+
+Choose **NEC** in the algorithm box of the parameter page (or `./run.sh train --game MsPacman --algo nec`).
+Instead of MFEC's random projection, the convolutional network of DQN turns the last 4 frames into a key; each action
+has a differentiable neural dictionary (DND) of (key, N-step Q value) pairs; Q(s, a) is the kernel-weighted mean of the
+p = 50 nearest keys, k(h, hᵢ) = 1 / (‖h − hᵢ‖² + δ). At the end of an episode the N-step targets
+(N = 100, γ = 0.99, bootstrapped with max Q of the state N steps later) are written to the DNDs (a stored key gets
+Q ← Q + α(target − Q)) and to a replay buffer; every 4 steps (16 frames) a minibatch of 32 trains the network and the
+neighbouring keys and values with RMSProp on the L2 loss. Code: `src/rl/nec/`.
+
+Defaults and where they come from (badges on the parameter page):
+
+| | values |
+|---|---|
+| **paper** (Pritzel et al. 2017) | p = 50, δ = 10⁻³, 5×10⁵ entries per action, γ = 0.99, N = 100, replay 10⁵, batch 32, one update per 16 frames, DQN network, 4 frames |
+| **reimplementation** (tuned in the paper but not published; values of Agostinelli et al. 2019, arXiv:1911.09560, Table 5, Atari) | key size 128, α = 0.1, RMSProp lr 7.92×10⁻⁶ (decay 0.95, ε 0.01), training starts after 50,000 steps, ε 1 → 0.001 between steps 5,000 and 25,000 |
+
+Notes:
+- `device=auto` uses the GPU only if it has 2 GB free, otherwise the CPU (`cpu_threads` threads). The network is small,
+  so the CPU works; the kNN searches run on the CPU either way.
+- Memory at full size: keys 5×10⁵ × 128 floats per action (256 MB) plus their RMSProp state and the HNSW graph, so
+  about 1 GB per action, and 0.7 GB for the replay frames. Lower `dnd_size` on small machines.
+- Writes happen at the end of an episode (the paper allows batching them), so in games without lives (e.g. Pong) the
+  first update comes after the first game.
+- The paper does not clip rewards for NEC (and MFEC): set `reward_transform` to `raw` (the "Recommended" button does).
+- The HNSW graph keeps a key where it was written; the tiny gradient steps (lr ~10⁻⁵) are not re-inserted, while the
+  weights always use the current keys.
+
 ## Recommended settings
 
 Saved for every game (`./run.sh presets --recommended-all`, or "Recommended for all games" in the GUI's saved-settings
@@ -132,7 +163,8 @@ src/
 ├── rl/                algorithms (no environment dependencies)
 │   ├── base.py        Agent interface (act / observe / end_episode)
 │   ├── registry.py    @register_algorithm
-│   └── episodic/      MFEC: config, embedding, qec_table, agent
+│   ├── episodic/      MFEC: config, embedding, qec_table, agent
+│   └── nec/           NEC: config, dnd (memory), network (PyTorch), replay, agent
 ├── envs/              Atari (gymnasium ALE/*-v5) + preprocessing, game list/screenshots
 ├── trainer/           training loop, logging/checkpoints, CLI
 ├── gui/               Tkinter GUI

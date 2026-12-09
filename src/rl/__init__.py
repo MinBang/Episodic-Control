@@ -8,5 +8,6 @@ from .base import Agent
 from .registry import AlgorithmSpec, get_algorithm, list_algorithms, register_algorithm
 
 from . import episodic  # noqa: F401  (registers 'mfec')
+from . import nec  # noqa: F401  (registers 'nec'; PyTorch is imported only when an agent is made)
 
 __all__ = ['Agent', 'AlgorithmSpec', 'get_algorithm', 'list_algorithms', 'register_algorithm']

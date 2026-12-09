@@ -9,6 +9,8 @@
 #   --venv DIR         virtual environment folder (default: .venv next to this script)
 #   --recreate         delete and recreate the virtual environment
 #   --skip-thumbnails  do not create the game screenshots now (the GUI creates them on first start)
+#   --no-torch         do not install PyTorch (needed only by NEC; MFEC works without it)
+#   --torch-cpu        install the CPU build of PyTorch even if there is an NVIDIA GPU (~0.2 GB instead of ~3 GB)
 #   --test             run the test suite at the end
 set -euo pipefail
 
@@ -19,6 +21,7 @@ USE_SUDO=auto
 RECREATE=0
 THUMBNAILS=1
 RUN_TESTS=0
+TORCH=auto
 APT_PACKAGES=(python3 python3-venv python3-pip python3-tk python3-dev build-essential fonts-nanum fontconfig xauth)
 
 while [ $# -gt 0 ]; do
@@ -28,7 +31,9 @@ while [ $# -gt 0 ]; do
         --recreate) RECREATE=1 ;;
         --skip-thumbnails) THUMBNAILS=0 ;;
         --test) RUN_TESTS=1 ;;
-        -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+        --no-torch) TORCH=no ;;
+        --torch-cpu) TORCH=cpu ;;
+        -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
         *) echo "unknown option: $1" >&2; exit 2 ;;
     esac
     shift
@@ -126,6 +131,24 @@ info "installing hnswlib (fast approximate kNN; compiled, needs g++ and python3-
 if ! "$VPY" -m pip install "hnswlib>=0.8"; then
     warn "hnswlib could not be built; MFEC will use the exact kNN index (slower as the memory grows)"
 fi
+# PyTorch: only NEC needs it (its convolutional network). The PyPI build supports NVIDIA GPUs (large);
+# without a GPU the CPU build is enough.
+if [ "$TORCH" = no ]; then
+    info "skipping PyTorch (--no-torch): NEC will not be available"
+elif "$VPY" -c "import torch" >/dev/null 2>&1; then
+    info "PyTorch already installed"
+else
+    if [ "$TORCH" = auto ] && command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi -L >/dev/null 2>&1; then
+        info "installing PyTorch with GPU support (NVIDIA GPU found; about 3 GB)"
+        TORCH_ARGS=("torch>=2.2")
+    else
+        info "installing PyTorch, CPU build (no NVIDIA GPU or --torch-cpu)"
+        TORCH_ARGS=("torch>=2.2" --index-url https://download.pytorch.org/whl/cpu)
+    fi
+    if ! "$VPY" -m pip install "${TORCH_ARGS[@]}"; then
+        warn "PyTorch could not be installed; NEC will not be available (MFEC works without it)"
+    fi
+fi
 
 info "checking the installation"
 "$VPY" - <<'EOF'
@@ -141,6 +164,12 @@ print('  numpy      ', numpy.__version__)
 print('  hnswlib    ', knn)
 print('  gymnasium  ', gymnasium.__version__)
 print('  ale-py     ', ale_py.__version__, '(%d ROMs)' % len(roms.get_all_rom_ids()))
+try:
+    import torch
+    gpu = ('GPU: ' + torch.cuda.get_device_name(0)) if torch.cuda.is_available() else 'CPU only'
+    print('  torch      ', torch.__version__, '(NEC available, %s)' % gpu)
+except ImportError:
+    print('  torch       not installed (NEC not available)')
 print('  Tk         ', tkinter.TkVersion)
 EOF
 

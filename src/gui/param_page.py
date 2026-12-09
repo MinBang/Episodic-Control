@@ -535,7 +535,7 @@ class ParamPage(ttk.Frame):
         ttk.Button(bar, text=self.tr('recommended'), command=self._recommended).pack(side='right', padx=(0, 8))
         ttk.Button(bar, text=self.tr('reset_defaults'), command=self._reset).pack(side='right', padx=(0, 8))
         ttk.Label(bar, text=self.tr('legend'), style='Muted.TLabel').pack(side='left')
-        for source in (params.PAPER, params.ORIGINAL, params.OPTION):
+        for source in (params.PAPER, params.ORIGINAL, params.REIMPL, params.OPTION):
             tk.Label(bar, text=params.SOURCE_LABELS[self.app.lang][source], bg=theme.SOURCE_COLORS[source],
                      fg=theme.BADGE_TEXT, font=self.app.fonts.small, padx=6).pack(side='left', padx=(6, 0))
         self.preset_label = ttk.Label(bar, style='Muted.TLabel')

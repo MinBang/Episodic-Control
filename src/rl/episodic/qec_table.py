@@ -60,6 +60,11 @@ class ExactIndex(object):
         exact = ((states[cand].astype(np.float64) - key.astype(np.float64)) ** 2).sum(1)
         return cand[np.argpartition(exact, k - 1)[:k]]
 
+    def search_batch(self, keys, k):
+        """k nearest stored rows of every key: (len(keys), min(k, stored)) int64."""
+        k = min(k, self.buf.curr_capacity)
+        return np.stack([self.search(key, k) for key in keys]) if len(keys) else np.zeros((0, k), np.int64)
+
 
 class ApproxIndex(object):
     """Approximate kNN with an HNSW graph (hnswlib). Slots are the graph labels;
@@ -107,6 +112,18 @@ class ApproxIndex(object):
         if self.ef < k:
             self.index.set_ef(self.ef)
         return labels[0].astype(np.int64)
+
+    def search_batch(self, keys, k):
+        """k nearest stored rows of every key: (len(keys), min(k, stored)) int64."""
+        k = min(k, len(self.labels))
+        if len(keys) == 0 or k == 0:
+            return np.zeros((len(keys), k), np.int64)
+        if self.ef < k:
+            self.index.set_ef(k)
+        labels, _ = self.index.knn_query(np.ascontiguousarray(keys, dtype=np.float32), k=k)
+        if self.ef < k:
+            self.index.set_ef(self.ef)
+        return labels.astype(np.int64)
 
 
 def make_index(kind, buffer, ef=100):

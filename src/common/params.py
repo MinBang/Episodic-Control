@@ -11,13 +11,14 @@ import math
 from dataclasses import MISSING
 
 # Where a default value comes from. Shown next to the value in the GUI.
-PAPER = 'paper'        # stated in Blundell et al. 2016 (Model-Free Episodic Control)
+PAPER = 'paper'        # stated in the algorithm's paper (MFEC: Blundell et al. 2016, NEC: Pritzel et al. 2017)
 ORIGINAL = 'original'  # not in the paper; value of the original code (DQN conventions)
+REIMPL = 'reimpl'      # tuned but not published by the paper; value of later reimplementations
 OPTION = 'option'      # run option, does not change the algorithm
 
 SOURCE_LABELS = {
-    'ko': {PAPER: '논문', ORIGINAL: '기존 코드', OPTION: '옵션'},
-    'en': {PAPER: 'paper', ORIGINAL: 'original code', OPTION: 'option'},
+    'ko': {PAPER: '논문', ORIGINAL: '기존 코드', REIMPL: '재현 연구', OPTION: '옵션'},
+    'en': {PAPER: 'paper', ORIGINAL: 'original code', REIMPL: 'reimplementation', OPTION: 'option'},
 }
 
 

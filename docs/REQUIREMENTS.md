@@ -33,6 +33,7 @@
 | R27 | 점수판·생명·시계 띠 자르기: 게임별 자동(-1, 37개 게임을 화면 분석으로 결정) / 0 = 자르지 않음(논문), 환경 탭 미리보기, 예전 실행은 자르지 않고 이어감 | `envs/hud.py`, `envs/config.py`, `gui/param_page.py`, `docs/hud_crops.png` |
 | R28 | 시작점 선택: 기본은 항상 새로 학습(빈 메모리). 저장된 결과를 드롭다운(또는 결과 탭의 "이 결과에서 이어서 학습")으로 고르면 그 학습 설정을 불러와 같은 폴더에 이어서 학습. 설정이 학습 때와 다르면 막고 다른 파라미터를 표시·목록으로 안내(epochs·checkpoint_every·output_dir 만 변경 가능). 체크포인트 경로는 게임 설정에 저장하지 않음 | `trainer/runs.py` `continue_conflicts`, `trainer/session.py`, `common/params.py` `continue_ok`/`per_run`, `gui/param_page.py` |
 | R29 | requirements.txt 와 결과 폴더 runs/ 는 install.sh 옆(프로젝트 최상위). 예전 src/runs 도 목록에 표시 | `requirements.txt`, `trainer/logger.py`, `trainer/runs.py` |
+| R30 | NEC(Pritzel 2017) 추가: DQN CNN 키, 행동별 DND(p=50 커널 가중 평균, α 갱신, LRU), N-step 목표, 리플레이 + RMSProp 로 CNN·키·값 학습. 논문값은 "논문", 논문이 공개 안 한 값은 재현 연구(Agostinelli 2019) 값으로 "재현 연구" 배지. GPU 여유 없으면 CPU | `src/rl/nec/`, `install.sh` (PyTorch), `gui/train_page.py` |
 
 ## 2. 구조
 
@@ -48,11 +49,17 @@ src/
 ├── rl/                   # 알고리즘 (환경 무관)
 │   ├── base.py           #   Agent 인터페이스: act / observe / end_episode / save / load
 │   ├── registry.py       #   @register_algorithm
-│   └── episodic/         #   MFEC
+│   ├── episodic/         #   MFEC
 │       ├── config.py     #     MFECConfig (논문값 기본)
 │       ├── embedding.py  #     랜덤 프로젝션 φ(x)=Ax
 │       ├── qec_table.py  #     행동별 kNN 버퍼 + LRU
 │       └── agent.py      #     MFECAgent
+│   └── nec/              #   NEC (PyTorch, 에이전트를 만들 때만 import)
+│       ├── config.py     #     NECConfig (논문값 / 재현 연구값)
+│       ├── dnd.py        #     미분 가능한 신경 사전: 행동별 키·값, kNN, α 쓰기, LRU, RMSProp
+│       ├── network.py    #     DQN CNN (이미지) / MLP (작은 관측), 장치 선택
+│       ├── replay.py     #     프레임을 한 번만 저장하는 리플레이 버퍼
+│       └── agent.py      #     NECAgent
 ├── envs/                 # 환경 (Atari)
 │   ├── config.py         #   AtariConfig (frame skip, 84x84, no-op start, 행동 선택 ...)
 │   ├── reward.py         #   RewardConfig + RewardShaper (에이전트가 받는 보상)

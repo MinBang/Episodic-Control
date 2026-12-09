@@ -15,13 +15,15 @@ ALL_CONFIGS = [a.config_cls for a in list_algorithms()] + [AtariConfig, RewardCo
 def test_every_field_is_documented_and_defaults_are_valid(cls):
     for f in params.fields_of(cls):
         assert f.metadata.get('desc_ko') and f.metadata.get('desc_en'), f.name
-        assert f.metadata.get('source') in (params.PAPER, params.ORIGINAL, params.OPTION)
+        assert f.metadata.get('source') in (params.PAPER, params.ORIGINAL, params.REIMPL, params.OPTION)
     params.validate(cls())
 
 
-def test_field_names_are_unique_across_configs():
-    # they become command line options, so they must not collide
-    names = [f.name for cls in ALL_CONFIGS for f in params.fields_of(cls)]
+@pytest.mark.parametrize('algorithm', [a.config_cls for a in list_algorithms()])
+def test_field_names_are_unique_across_configs(algorithm):
+    # they become command line options (only the chosen algorithm's), so they must not collide
+    names = [f.name for cls in (algorithm, AtariConfig, RewardConfig, TrainerConfig, DisplayConfig)
+             for f in params.fields_of(cls)]
     assert len(names) == len(set(names))
 
 

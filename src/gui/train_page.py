@@ -28,6 +28,11 @@ MOVING_AVERAGE = 10            # episodes in the line of the reward chart
 PAPER_REPEAT_RATE = {'MsPacman': 50, 'Qbert': 60, 'SpaceInvaders': 45, 'Frostbite': 10, 'Riverraid': 10}
 
 
+def experiment_trains_network(experiment):
+    """True for algorithms with a trained network (their stats have 'updates')."""
+    return experiment.algorithm == 'nec'
+
+
 def _fmt_num(value, digits=0):
     if value is None or (isinstance(value, float) and math.isnan(value)):
         return '-'
@@ -55,7 +60,7 @@ class TrainPage(ttk.Frame):
         self.rewards = []                       # training episode rewards (chart)
         self.last100 = collections.deque(maxlen=100)
         self.recent_games = collections.deque(maxlen=10)   # scores of finished games
-        self.paper_score = paper_results.mfec_score(game.rom)
+        self.paper_score = paper_results.algorithm_score(game.rom, experiment.algorithm)
         self.start_time = time.time()
         self.state = 'starting'                 # starting | running | paused | stopped | finished | error
         self.action_names = []
@@ -149,10 +154,13 @@ class TrainPage(ttk.Frame):
                 'stat_elapsed']
         if self.paper_score is not None:
             keys.append('stat_paper')
+        if experiment_trains_network(self.experiment):
+            keys.append('stat_updates')
         rows = (len(keys) + 1) // 2
         for i, key in enumerate(keys):  # two columns of label/value pairs
             r, c = i % rows, (i // rows) * 2
-            ttk.Label(grid, text=tr(key), style='PanelMuted.TLabel').grid(
+            title = tr(key, name=self.experiment.algorithm.upper()) if key == 'stat_paper' else tr(key)
+            ttk.Label(grid, text=title, style='PanelMuted.TLabel').grid(
                 row=r, column=c, sticky='w', pady=2, padx=(0 if c == 0 else 40, 0))
             label = ttk.Label(grid, text='-', style='PanelBold.TLabel')
             label.grid(row=r, column=c + 1, sticky='e', padx=(24, 0), pady=2)
@@ -165,7 +173,8 @@ class TrainPage(ttk.Frame):
         ttk.Label(mem_head, text=tr('memory_title'), style='PanelBold.TLabel').pack(side='left')
         self.mem_total = ttk.Label(mem_head, text='-', style='PanelBold.TLabel')
         self.mem_total.pack(side='right')
-        help_label = ttk.Label(right, text=tr('memory_help'), style='PanelMuted.TLabel', justify='left')
+        help_label = ttk.Label(right, text=tr('memory_help_' + self.experiment.algorithm), style='PanelMuted.TLabel',
+                               justify='left')
         help_label.pack(anchor='w', fill='x', pady=(2, 6))
         right.bind('<Configure>', lambda e: help_label.configure(wraplength=max(200, e.width - 40)), add='+')
         self.mem_bars = tk.Canvas(right, height=96, bg=theme.PANEL, highlightthickness=0)
@@ -382,6 +391,10 @@ class TrainPage(ttk.Frame):
             if eps is not None:
                 s['stat_epsilon'].configure(text='%.4g' % eps)
             s['stat_speed'].configure(text=_fmt_num(r.steps_per_sec))
+            if 'stat_updates' in s and st.get('updates') is not None:   # a network is trained (NEC)
+                loss = st.get('loss')
+                s['stat_updates'].configure(text=self.tr('updates_value', n=st['updates'], device=st.get('device', '-'),
+                                                         loss='-' if loss is None else '%.3g' % loss))
         elif kind == 'end':
             trainer = self.bridge.trainer
             if self.test_mode:
@@ -412,7 +425,7 @@ class TrainPage(ttk.Frame):
                                              repeats=_fmt_num(m.get('last_repeats', 0)),
                                              replaced=_fmt_num(m.get('last_replaced', 0))))
         rate = self.tr('memory_rate', rate=100.0 * m.get('repeat_rate', 0.0))
-        paper = PAPER_REPEAT_RATE.get(self.game.env_id)
+        paper = PAPER_REPEAT_RATE.get(self.game.env_id) if self.experiment.algorithm == 'mfec' else None
         if paper is not None:
             rate += '   ' + self.tr('memory_rate_paper', rate=paper)
         self.mem_rate.configure(text=rate)

@@ -9,7 +9,7 @@ from tkinter import ttk
 
 from PIL import Image, ImageDraw, ImageTk
 
-from common.params import OPTION, ORIGINAL, PAPER
+from common.params import OPTION, ORIGINAL, PAPER, REIMPL
 
 PALETTES = {
     'light': dict(
@@ -17,14 +17,14 @@ PALETTES = {
         BORDER='#c9d1d9', TEXT='#1f2328', MUTED='#59636e',
         ACCENT='#0969da', ACCENT_ACTIVE='#0858b9', ACCENT_TEXT='#ffffff', HIGHLIGHT='#0969da',
         INFO='#0969da', ERROR='#cf222e', ERROR_BG='#ffebe9', CHART_BG='#ffffff', CHART_DOT='#9aa4ae',
-        BAR='#54aeff', SOURCE_COLORS={PAPER: '#1a7f37', ORIGINAL: '#9a6700', OPTION: '#6e7781'},
+        BAR='#54aeff', SOURCE_COLORS={PAPER: '#1a7f37', ORIGINAL: '#9a6700', REIMPL: '#8250df', OPTION: '#6e7781'},
         BADGE_TEXT='#ffffff'),
     'dark': dict(
         BG='#16181c', PANEL='#1f2329', TILE='#262b32', TILE_HOVER='#323943', FIELD='#2b3139',
         BORDER='#3d444d', TEXT='#f0f3f6', MUTED='#b3bcc6',
         ACCENT='#ffc83d', ACCENT_ACTIVE='#ffd76a', ACCENT_TEXT='#1a1400', HIGHLIGHT='#ffc83d',
         INFO='#58a6ff', ERROR='#ff7b72', ERROR_BG='#4a2124', CHART_BG='#16181c', CHART_DOT='#7d8590',
-        BAR='#58a6ff', SOURCE_COLORS={PAPER: '#3fb950', ORIGINAL: '#d29922', OPTION: '#8b949e'},
+        BAR='#58a6ff', SOURCE_COLORS={PAPER: '#3fb950', ORIGINAL: '#d29922', REIMPL: '#a371f7', OPTION: '#8b949e'},
         BADGE_TEXT='#0d1117'),
 }
 globals().update(PALETTES['light'])   # defaults until apply() is called

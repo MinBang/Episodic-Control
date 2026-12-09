@@ -136,7 +136,9 @@ STRINGS = {
         'tile_saved': '저장됨',
         'tile_paper': '논문',
         'stat_recent_games': '최근 10게임 평균 점수',
-        'stat_paper': '논문 MFEC (10M 프레임)',
+        'stat_paper': '논문 {name} (10M 프레임)',
+        'stat_updates': '네트워크 학습 횟수',
+        'updates_value': '{n:,}  ({device}, loss {loss})',
         'paper_progress': '{score:,.0f}  (진행 {pct:.1f}%)',
         'actions_all': '전체',
         'actions_no_diagonal': '대각선 제외',
@@ -154,7 +156,10 @@ STRINGS = {
         'running': '학습 중',
         'continued': '이어서 학습 중 (같은 에이전트, 같은 결과 폴더)',
         'memory_title': '에피소드 메모리 (저장된 상태 수 / 최대)',
-        'memory_help': '행동마다 버퍼가 따로 있습니다. 같은 화면에서 같은 행동을 다시 하면 새로 저장하지 않고 값만 max(기존, 새 return)으로 갱신합니다.',
+        'memory_help_mfec': '행동마다 버퍼가 따로 있습니다. 같은 화면에서 같은 행동을 다시 하면 새로 저장하지 않고 값만 max(기존, 새 return)으로 갱신합니다.',
+        'memory_help_nec': '행동마다 DND 가 따로 있습니다. 에피소드가 끝나면 (키, N-step Q 값)을 씁니다: 같은 키가 이미 있으면 새로 저장하지 않고 '
+                           'Q ← Q + α(목표 − Q) 로 갱신하고, 가득 차면 가장 오래 이웃으로 안 쓰인 항목을 덮어씁니다. 네트워크가 학습되면 같은 화면도 '
+                           '키가 달라지므로 재방문 비율은 MFEC 보다 낮게 나옵니다.',
         'memory_last': '직전 에피소드:  새로 저장 {added}  ·  기존 상태 갱신 {repeats}  ·  교체 {replaced}',
         'memory_rate': '누적 재방문 비율: {rate:.1f}%',
         'memory_rate_paper': '(논문 보고값 약 {rate}%)',
@@ -328,7 +333,9 @@ STRINGS = {
         'tile_saved': 'saved',
         'tile_paper': 'paper',
         'stat_recent_games': 'Mean of last 10 games',
-        'stat_paper': 'Paper MFEC (10M frames)',
+        'stat_paper': 'Paper {name} (10M frames)',
+        'stat_updates': 'Network updates',
+        'updates_value': '{n:,}  ({device}, loss {loss})',
         'paper_progress': '{score:,.0f}  ({pct:.1f}% of frames)',
         'actions_all': 'All',
         'actions_no_diagonal': 'No diagonals',
@@ -346,7 +353,11 @@ STRINGS = {
         'running': 'Training',
         'continued': 'Continuing (same agent, same run folder)',
         'memory_title': 'Episodic memory (stored states / capacity)',
-        'memory_help': 'One buffer per action. The same screen with the same action is not stored again; only its value becomes max(old, new return).',
+        'memory_help_mfec': 'One buffer per action. The same screen with the same action is not stored again; only its value becomes max(old, new return).',
+        'memory_help_nec': 'One DND per action. At the end of an episode (key, N-step Q value) pairs are written: a key that is '
+                           'already stored only gets Q ← Q + α(target − Q); when full, the entry least recently used as a '
+                           'neighbour is overwritten. Once the network trains, the same screen gets a new key, so the repeat '
+                           'rate is lower than for MFEC.',
         'memory_last': 'Last episode:  new {added}  ·  already stored {repeats}  ·  replaced {replaced}',
         'memory_rate': 'Repeat rate so far: {rate:.1f}%',
         'memory_rate_paper': '(paper: about {rate}%)',

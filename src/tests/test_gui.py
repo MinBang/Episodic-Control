@@ -316,3 +316,37 @@ def test_select_game_set_parameters_and_train(tmp_path, theme_name):
         assert params.runs == [] and not run.path.exists()
     finally:
         root.destroy()
+
+
+def test_nec_from_the_parameter_page(tmp_path):
+    pytest.importorskip('torch')
+    from gui.app import App
+    from gui.train_page import TrainPage
+    from trainer.config import TrainerConfig
+
+    root = tk.Tk()
+    root.geometry('1200x800')
+    try:
+        app = App(root, 'ko')
+        app.select_game(next(g for g in app.games if g.env_id == 'MsPacman'))
+        params = app.page
+        params.algo_var.set(next(a.title for a in params.algorithms if a.name == 'nec'))
+        params._on_algorithm()                               # the algorithm tab follows
+        form = params._algo_tab
+        assert form.config_cls.__name__ == 'NECConfig' and 'n_step' in form.rows
+        assert 'NEC' in params.notebook.tab(form.tab, 'text')
+        for name, value in (('dnd_size', '5000'), ('replay_size', '2000'), ('learn_start', '100'),
+                            ('key_size', '32'), ('device', 'cpu')):
+            form.rows[name][1].set(value)
+        tform = params.forms[TrainerConfig]
+        tform.rows['epochs'][1].set('1')
+        tform.rows['steps_per_epoch'][1].set('300')
+        params.start()
+        train = app.page
+        assert isinstance(train, TrainPage) and train.experiment.algorithm == 'nec'
+        assert wait_for(root, lambda: train.state == 'finished', timeout=120)
+        assert train.stats['stat_updates'].cget('text').split()[0] not in ('-', '0')
+        assert train.stats['stat_paper'].cget('text').startswith('4,143')     # NEC, Ms. Pac-Man, 10M frames
+        assert train._last_memory['memory'] > 0
+    finally:
+        root.destroy()

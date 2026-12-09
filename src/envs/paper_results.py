@@ -108,8 +108,18 @@ def reported(rom):
 
 def mfec_score(rom):
     """MFEC score at 10M frames (NEC paper Table 3) or None."""
+    return algorithm_score(rom, 'mfec')
+
+
+# algorithm id -> column of NEC paper Table 3
+ALGORITHM_COLUMNS = {'mfec': 'MFEC', 'nec': 'NEC'}
+
+
+def algorithm_score(rom, algorithm):
+    """Score of ``algorithm`` ('mfec', 'nec') at 10M frames (NEC paper Table 3) or None."""
     row = NEC_TABLE3.get(rom)
-    return row[1 + TABLE3_COLUMNS.index('MFEC')] if row else None
+    column = ALGORITHM_COLUMNS.get(algorithm)
+    return row[1 + TABLE3_COLUMNS.index(column)] if row and column else None
 
 
 def epochs_for_frames(frames, steps_per_epoch, frame_skip):
