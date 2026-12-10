@@ -133,6 +133,29 @@ life). It also lists the best of a grid of 16,800 settings and how the score of 
 the step reward. The max update, kNN generalisation, exploration and the screen embedding are not modelled: use it
 to compare reward arithmetic, then check in the game. Code: `src/tools/reward_backtest.py`.
 
+## VAE embedding (MFEC)
+
+A random projection only makes the pixel distance cheaper to compute: two screens are neighbours when their pixels
+are close. The MFEC paper also used the latent space of a VAE trained on frames of the game; set the state embedding
+(`projection`) to **VAE** to use one:
+
+```bash
+./run.sh vae --game MsPacman --use-saved      # random play -> 50,000 frames -> VAE (CPU), models/vae/MsPacman.npz
+./run.sh train --game MsPacman --projection VAE
+```
+
+- The VAE (encoder: the DQN convolutions; decoder mirrored) learns from frames of random play with the
+  environment settings of training; `--use-saved` takes the game's saved settings, other environment options are
+  given like for `train`. Options: `--frames`, `--epochs`, `--latent` (key size, default 64), `--threads` (CPU).
+- MFEC uses the mean μ(x) of the encoder as the key. The encoder is fixed, so the same screen always gives the same
+  key (exact matches and the max update work as before); the key size is the VAE's latent size.
+- A new run finds `models/vae/<Game>.npz` (or the `vae_file` setting) and refuses a VAE trained on another game or on
+  other screens (screen size, crop). The encoder weights go into the checkpoint, so continuing a run does not need
+  the file. Training and the embedding run on the CPU (PyTorch; `torch.optim` is not used, as it opens a CUDA
+  context even for CPU tensors).
+- Random play mostly sees the first maze: a VAE does not know screens it never saw, and small sprites (Ms. Pac-Man,
+  ghosts) weigh little in a pixel reconstruction loss. Compare it with the random projection in the game.
+
 ## NEC (Neural Episodic Control)
 
 Choose **NEC** in the algorithm box of the parameter page (or `./run.sh train --game MsPacman --algo nec`).
@@ -194,7 +217,7 @@ src/
 ├── rl/                algorithms (no environment dependencies)
 │   ├── base.py        Agent interface (act / observe / end_episode)
 │   ├── registry.py    @register_algorithm
-│   ├── episodic/      MFEC: config, embedding, qec_table, agent
+│   ├── episodic/      MFEC: config, embedding (random projection), vae (VAE embedding), qec_table, agent
 │   └── nec/           NEC: config, dnd (memory), network (PyTorch), replay, agent
 ├── envs/              Atari (gymnasium ALE/*-v5) + preprocessing, game list/screenshots
 ├── trainer/           training loop, logging/checkpoints, CLI
@@ -212,7 +235,7 @@ Dependencies flow only `gui → trainer → rl, envs` (and `tools → trainer, r
 | Update | not in table: store R_t; in table: max(Q, R_t), applied backward at episode end | same |
 | Estimate | in table: stored value; otherwise mean of the k nearest neighbours (k=11) | same |
 | Buffers | one per action, 1M entries, least recently used entry replaced | same |
-| Embedding | 64-dim random projection, 84x84 grayscale | same (VAE not implemented) |
+| Embedding | 64-dim random projection, 84x84 grayscale (also a VAE) | same; VAE option trained on random play (`./run.sh vae`) |
 | γ, frame skip, ε | 1, 4, 0.005 fixed | same (default values) |
 | Reward clipping, life loss = episode end | not in the paper | original code values are the defaults; can be turned off |
 

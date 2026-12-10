@@ -8,6 +8,8 @@
     python main.py thumbnails       create the game screenshots used by the GUI
     python main.py presets [--list | --recommended GAME... | --recommended-all | --delete GAME... | --delete-all]
                                     saved settings per game (the GUI opens a game with them)
+    python main.py vae --game MsPacman [--frames 50000] [--epochs 10]
+                                    train the VAE state embedding of MFEC (projection=VAE) on random play
     python main.py backtest [--quick] [--run RUN] [--setting SPEC]
                                     score reward settings on scripted Ms. Pac-Man choices, without the game
 """
@@ -68,6 +70,9 @@ def main(argv=None):
         return 0
     if command == 'presets':
         return presets_command(rest)
+    if command == 'vae':
+        from trainer.vae import main as vae_main
+        return vae_main(rest)
     if command == 'backtest':
         from tools.reward_backtest import main as backtest_main
         return backtest_main(rest)

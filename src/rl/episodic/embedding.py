@@ -19,9 +19,18 @@ class RandomProjection(object):
         return np.dot(self.matrix, np.asarray(observation).ravel())
 
 
-def make_embedding(kind, input_dim, output_dim, rng):
+def make_embedding(kind, input_dim, output_dim, rng, vae_file='', observation_shape=None):
+    """``random``: RandomProjection to ``output_dim``. ``VAE``: the encoder in
+    ``vae_file`` (its latent size is the key size, ``output_dim`` is not used)."""
     if kind == 'random':
         return RandomProjection(input_dim, output_dim, rng)
     if kind == 'VAE':
-        raise NotImplementedError('VAE embedding is not implemented; use projection=random')
+        from .vae import VAEEmbedding
+        if not vae_file:
+            raise ValueError('projection=VAE needs a VAE file (train one with ./run.sh vae --game <game>)')
+        embedding = VAEEmbedding.load(vae_file)
+        if observation_shape is not None and tuple(observation_shape) != embedding.observation_shape:
+            raise ValueError('the VAE %s was trained on %s observations, not %s'
+                             % (vae_file, embedding.observation_shape, tuple(observation_shape)))
+        return embedding
     raise ValueError('unknown projection %r' % kind)

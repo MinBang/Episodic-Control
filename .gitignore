@@ -6,4 +6,5 @@ src/.venv/
 src/.cache/
 src/.settings/
 /runs/
+/models/
 src/runs/

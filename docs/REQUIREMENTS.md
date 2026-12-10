@@ -36,6 +36,7 @@
 | R30 | NEC(Pritzel 2017) 추가: DQN CNN 키, 행동별 DND(p=50 커널 가중 평균, α 갱신, LRU), N-step 목표, 리플레이 + RMSProp 로 CNN·키·값 학습. 논문값은 "논문", 논문이 공개 안 한 값은 재현 연구(Agostinelli 2019) 값으로 "재현 연구" 배지. GPU 여유 없으면 CPU | `src/rl/nec/`, `install.sh` (PyTorch), `gui/train_page.py` |
 | R31 | "생명 잃으면 새 게임 (생명 1개)" 옵션: 학습 중 생명을 잃으면 에피소드와 게임을 함께 끝내고 다음 에피소드는 생명이 모두 있는 새 게임. 그 순간을 게임 오버로 기록(학습 점수 = 생명 1개 점수, 게임 오버 보상 적용), 테스트는 전체 게임. 기본값 꺼짐, 학습 화면 배지에 "생명 1개" 표시 | `envs/config.py`, `envs/atari.py`, `trainer/trainer.py` `_set_phase`, `gui/train_page.py` |
 | R32 | 보상 백테스트: 게임을 돌리지 않고 생명 1개 MsPacman 의 가상 선택 상황(9종)에서 보상 설정(변환, step·생명·게임 오버 보상, 죽기 직전 페널티 P/λ, 할인율)을 채점. 정답은 "생명 1개 점수 → 더 오래 삶 → 더 빨리", 에이전트 판단은 프로젝트와 같은 계산의 MFEC return(테스트로 대조). 가정 11가지 평균, 실행 폴더 설정 채점, 16,800개 설정 grid 상위 목록 | `tools/reward_backtest.py`, `main.py backtest`, `tests/test_reward_backtest.py` |
+| R33 | MFEC 상태 임베딩에 VAE 추가: 무작위 플레이 화면으로 게임별 합성곱 VAE 를 CPU 로 미리 학습(`./run.sh vae`), MFEC 는 인코더 평균 μ(x) 를 키로 사용(고정, 같은 화면 = 같은 키, 키 크기 = 잠재 차원). 새 실행은 models/vae/<게임>.npz 를 찾고 다른 게임·화면(크기, 자르기)으로 학습한 VAE 는 거부. 인코더 가중치는 체크포인트에 저장. torch.optim 대신 직접 쓴 Adam 으로 GPU 를 건드리지 않음 | `rl/episodic/vae.py`, `rl/episodic/embedding.py`, `trainer/vae.py`, `trainer/session.py`, `tests/test_vae.py` |
 
 ## 2. 구조
 

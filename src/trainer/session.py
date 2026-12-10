@@ -11,6 +11,7 @@ from .config import TrainerConfig
 from . import runs
 from .logger import RunLogger, make_run_dir
 from .trainer import Trainer, load_checkpoint
+from .vae import prepare_vae
 
 log = logging.getLogger(__name__)
 
@@ -59,6 +60,8 @@ def build_trainer(exp, callbacks=(), stop_event=None, test_only=False):
             raise ValueError('checkpoint is for algorithm %r, not %r' % (state['algorithm'], exp.algorithm))
         if not test_only:   # a run continues only with the settings it was trained with
             _check_same_settings(exp, tc.resume, state['agent'], state, compare_algo=algo_given)
+    else:
+        prepare_vae(exp)   # projection=VAE: the trained VAE of this game (its weights go into the agent)
 
     env = make_env(exp.game_id, exp.env_config, seed=tc.seed, reward_config=exp.reward_config)
     try:

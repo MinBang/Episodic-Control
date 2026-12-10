@@ -28,8 +28,10 @@ class MFECAgent(Agent):
         super(MFECAgent, self).__init__(observation_shape, num_actions, config, seed)
         self.rng = np.random.RandomState(seed)
         self.embedding = make_embedding(config.projection, int(np.prod(self.observation_shape)),
-                                        config.state_dim, self.rng)
-        self.qec_table = QECTable(num_actions, config.state_dim, config.buffer_size, config.knn,
+                                        config.state_dim, self.rng, vae_file=getattr(config, 'vae_file', ''),
+                                        observation_shape=self.observation_shape)
+        # the key size is the embedding's (a VAE brings its own latent size)
+        self.qec_table = QECTable(num_actions, self.embedding.output_dim, config.buffer_size, config.knn,
                                   index=config.knn_index, ef=config.approx_ef)
 
         self.training_steps = 0

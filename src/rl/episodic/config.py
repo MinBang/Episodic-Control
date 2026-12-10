@@ -23,8 +23,8 @@ class MFECConfig:
     state_dim: int = param(
         64, source=PAPER, minimum=1,
         name_ko='임베딩 차원', name_en='Embedding size',
-        ko='랜덤 프로젝션 φ(x)=Ax 의 차원 F (A 는 표준정규분포)',
-        en='dimension F of the random projection φ(x)=Ax (A ~ standard Gaussian)')
+        ko='랜덤 프로젝션 φ(x)=Ax 의 차원 F (A 는 표준정규분포). VAE 임베딩은 VAE 의 잠재 차원을 쓴다',
+        en='dimension F of the random projection φ(x)=Ax (A ~ standard Gaussian); the VAE embedding uses its latent size')
     knn_index: str = param(
         'approx', source=OPTION, choices=['approx', 'exact'],
         name_ko='이웃 검색 방식', name_en='Neighbour search',
@@ -40,10 +40,23 @@ class MFECConfig:
         ko='approx 검색의 탐색 폭 ef. 클수록 정확하고 느리다 (50: 약 96%, 200: 약 99%)',
         en='search width ef of the approx index; higher = more exact and slower (50: ~96%, 200: ~99%)')
     projection: str = param(
-        'random', source=PAPER, choices=['random'],
+        'random', source=PAPER, choices=['random', 'VAE'],
         name_ko='상태 임베딩', name_en='State embedding',
-        ko='상태 임베딩. 논문의 VAE 임베딩은 아직 구현되지 않았다',
-        en='state embedding; the paper\'s VAE embedding is not implemented')
+        ko='상태를 kNN 키로 바꾸는 방법. random: 랜덤 프로젝션 φ(x)=Ax (논문 기본값; 픽셀 거리를 적은 계산으로 근사) / '
+           'VAE: 게임 화면으로 미리 학습한 VAE 인코더의 평균 μ(x) (논문이 함께 실험한 방식; 학습 뒤 고정이라 같은 화면은 '
+           '늘 같은 키). VAE 는 먼저 ./run.sh vae --game <게임> 으로 학습해야 하고, 키 크기는 VAE 의 잠재 차원을 따른다 '
+           '(임베딩 차원 설정은 쓰지 않음)',
+        en='how a state becomes its kNN key. random: random projection φ(x)=Ax (paper default; a cheap approximation '
+           'of the pixel distance) / VAE: mean μ(x) of a VAE encoder trained on frames of the game (the paper\'s other '
+           'embedding; fixed after training, so the same screen always gives the same key). Train the VAE first with '
+           './run.sh vae --game <game>; the key size is then its latent size (the embedding size is not used)')
+    vae_file: str = param(
+        '', source=OPTION, widget='file', continue_ok=True,
+        name_ko='VAE 파일', name_en='VAE file',
+        ko='상태 임베딩이 VAE 일 때 쓸 파일 (.npz). 비우면 models/vae/<게임>.npz (./run.sh vae 가 저장하는 곳). '
+           '인코더 가중치는 체크포인트에 함께 저장되므로 이어하기에는 이 파일이 필요 없다',
+        en='file (.npz) for the VAE embedding; empty = models/vae/<game>.npz (where ./run.sh vae saves it). The '
+           'encoder weights are stored in the checkpoint, so continuing a run does not need this file')
     epsilon_start: float = param(
         0.005, source=PAPER, minimum=0.0, maximum=1.0,
         name_ko='시작 ε', name_en='Initial ε',
