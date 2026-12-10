@@ -186,7 +186,8 @@ def add_arguments(parser, config_cls, title=None, lang='en'):
     group = parser.add_argument_group(title or config_cls.__name__)
     for f in fields_of(config_cls):
         meta = f.metadata
-        help_text = '%s [%s, default: %s]' % (description(f, lang), meta.get('source', OPTION), default_of(f))
+        help_text = ('%s [%s, default: %s]' % (description(f, lang), meta.get('source', OPTION), default_of(f))
+                     ).replace('%', '%%')   # argparse formats help texts with %
         kwargs = dict(dest=f.name, default=None, help=help_text)
         if meta.get('choices') is not None:
             kwargs['choices'] = meta['choices']
