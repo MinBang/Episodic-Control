@@ -61,3 +61,57 @@ def resolve_device(name):
             return torch.device('cuda')
         log.info('the GPU has only %d MiB free (needs %d): NEC runs on the CPU', free, GPU_MIN_FREE_MIB)
     return torch.device('cpu')
+
+
+class RMSProp(object):
+    """RMSProp for the network: the update of ``torch.optim.RMSprop`` with its
+    defaults (no momentum, not centered)::
+
+        s = decay * s + (1 - decay) * g²        w -= lr * g / (sqrt(s) + eps)
+
+    Written out because torch's optimizers check for GPU graph capture on every
+    step, which opens a CUDA context even when the network is on the CPU; with
+    the GPU full (another program), that fails and training stops."""
+
+    def __init__(self, params, lr, decay, eps):
+        torch = import_torch()
+        self.params = list(params)
+        self.lr, self.decay, self.eps = lr, decay, eps
+        self.square_avg = [torch.zeros_like(p) for p in self.params]
+        self.steps = 0
+
+    def zero_grad(self):
+        for p in self.params:
+            p.grad = None
+
+    def step(self):
+        torch = import_torch()
+        with torch.no_grad():
+            for p, s in zip(self.params, self.square_avg):
+                if p.grad is None:
+                    continue
+                g = p.grad
+                s.mul_(self.decay).addcmul_(g, g, value=1.0 - self.decay)
+                p.addcdiv_(g, s.sqrt().add_(self.eps), value=-self.lr)
+        self.steps += 1
+
+    def state_dict(self):
+        return {'square_avg': [s.detach().clone() for s in self.square_avg], 'steps': self.steps}
+
+    def load_state_dict(self, state):
+        """Also reads the state of ``torch.optim.RMSprop`` (checkpoints of older versions)."""
+        if 'state' in state:   # torch: {'state': {parameter index: {'step', 'square_avg'}}, 'param_groups': ...}
+            per_param = state['state']
+            squares = [per_param.get(i, {}).get('square_avg') for i in range(len(self.params))]
+            steps = [int(float(v['step'])) for v in per_param.values() if 'step' in v]
+            self.steps = max(steps) if steps else 0
+        else:
+            squares, self.steps = state['square_avg'], int(state.get('steps', 0))
+        if len(squares) != len(self.params):
+            raise ValueError('optimizer state for %d parameters, the network has %d' % (len(squares), len(self.params)))
+        for i, (p, s) in enumerate(zip(self.params, squares)):
+            if s is not None:
+                if tuple(s.shape) != tuple(p.shape):
+                    raise ValueError('optimizer state of shape %s for a parameter of shape %s'
+                                     % (tuple(s.shape), tuple(p.shape)))
+                self.square_avg[i] = s.detach().to(device=p.device, dtype=p.dtype).clone()

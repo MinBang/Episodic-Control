@@ -176,3 +176,48 @@ def test_atari_network_and_continuing_a_run(tmp_path):
     t2.logger.close()
     t2.env.close()
     assert t2.agent.updates > st['updates']
+
+
+def test_rmsprop_matches_the_update_of_torch_rmsprop():
+    import torch
+    from rl.nec.network import RMSProp
+    w = torch.nn.Parameter(torch.tensor([1.0, -2.0, 0.5]))
+    opt = RMSProp([w], lr=0.01, decay=0.9, eps=1e-3)
+    ref, s = np.array([1.0, -2.0, 0.5]), np.zeros(3)
+    for g in ([0.5, 0.1, -1.0], [0.2, -0.3, 0.0], [1.0, 1.0, 1.0]):
+        w.grad = torch.tensor(g)
+        opt.step()
+        g = np.array(g)
+        s = 0.9 * s + 0.1 * g * g                        # torch.optim.RMSprop, no momentum, not centered
+        ref = ref - 0.01 * g / (np.sqrt(s) + 1e-3)
+    assert np.allclose(w.detach().numpy(), ref, atol=1e-6) and opt.steps == 3
+    opt.zero_grad()
+    assert w.grad is None
+
+
+def test_rmsprop_reads_the_state_of_older_checkpoints():
+    import torch
+    from rl.nec.network import RMSProp
+    a, b = torch.nn.Parameter(torch.zeros(2, 3)), torch.nn.Parameter(torch.zeros(4))
+    opt = RMSProp([a, b], lr=0.01, decay=0.9, eps=1e-3)
+    old = {'state': {0: {'step': torch.tensor(7.0), 'square_avg': torch.full((2, 3), 0.5)},
+                     1: {'step': torch.tensor(7.0), 'square_avg': torch.full((4,), 0.25)}},
+           'param_groups': [{'lr': 0.01, 'alpha': 0.9, 'eps': 1e-3, 'params': [0, 1]}]}   # torch.optim.RMSprop
+    opt.load_state_dict(old)
+    assert opt.steps == 7 and float(opt.square_avg[0][1, 2]) == 0.5 and float(opt.square_avg[1][0]) == 0.25
+    with pytest.raises(ValueError):
+        opt.load_state_dict({'square_avg': [torch.zeros(3)], 'steps': 1})        # not this network
+
+
+def test_training_on_the_cpu_leaves_the_gpu_alone():
+    # torch.optim opened a CUDA context on every step even on the CPU, and stopped with
+    # "out of memory" while another program filled the GPU
+    import torch
+    gpu_was_used = torch.cuda.is_initialized()           # (another test may have used the GPU on purpose)
+    env = ChainEnv()
+    agent = NECAgent(env.observation_shape, env.num_actions, small(), seed=0)
+    for _ in range(10):
+        run_episode(env, agent)
+    assert agent.updates > 0 and agent.stats()['device'] == 'cpu'
+    if not gpu_was_used:
+        assert not torch.cuda.is_initialized()

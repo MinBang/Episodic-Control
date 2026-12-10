@@ -17,7 +17,7 @@ from ..base import Agent
 from ..registry import register_algorithm
 from .config import NECConfig
 from .dnd import DND
-from .network import build_embedding, import_torch, resolve_device
+from .network import RMSProp, build_embedding, import_torch, resolve_device
 from .replay import FrameReplay
 
 log = logging.getLogger(__name__)
@@ -110,8 +110,8 @@ class NECAgent(Agent):
         self.net = build_embedding(self.observation_shape, c.frame_history, c.key_size).to(self.device)
         if net_state is not None:
             self.net.load_state_dict(net_state)
-        self.optimizer = torch.optim.RMSprop(self.net.parameters(), lr=c.learning_rate, alpha=c.rmsprop_decay,
-                                             eps=c.rmsprop_eps)
+        # written-out RMSProp: torch.optim would open a CUDA context even on the CPU (see RMSProp)
+        self.optimizer = RMSProp(self.net.parameters(), c.learning_rate, c.rmsprop_decay, c.rmsprop_eps)
         if optimizer_state is not None:
             self.optimizer.load_state_dict(optimizer_state)
 
@@ -237,7 +237,7 @@ class NECAgent(Agent):
         pred = torch.cat(preds)
         goal = torch.as_tensor(np.concatenate(goals), device=self.device, dtype=pred.dtype)
         loss = ((pred - goal) ** 2).mean()
-        self.optimizer.zero_grad(set_to_none=True)
+        self.optimizer.zero_grad()
         loss.backward()
         self.optimizer.step()
         for dnd, rows, keys, values in groups:
