@@ -112,6 +112,27 @@ Each run is saved under `runs/<Game>_<algo>_<time>/` (next to `install.sh`; runs
 still listed and can be continued or moved to `runs/`):
 `config.json` (all parameters), `summary.json` (status, epochs, best scores), `episodes.csv` (per episode, incl. new / repeated / replaced memory entries), `results.csv` / `test_results.csv` (per epoch), `checkpoint_latest.pkl`.
 
+### Reward backtest (without the game)
+
+```bash
+./run.sh backtest --quick                     # main assumptions, ~20 s: paper defaults and recommended settings
+./run.sh backtest --run runs/<run>            # also the settings of a run; all 11 assumption variants (a few minutes)
+./run.sh backtest --setting "mine: reward_transform=power reward_power=0.9 discount=0.995 step_reward=2.8"
+```
+
+Scores reward settings (transform, step / life loss / game over reward, death penalty P / λ, MFEC discount) on
+scripted choices of one-life Ms. Pac-Man ("life loss restarts the game"), without running the game. Each scenario
+is a choice between two actions at one state, e.g. more pellets into a ghost vs escaping, a power pill detour for
+ghosts vs a pellet path, a rich area that is a trap 200 steps ahead vs a safe one, dawdling vs scoring. An action
+that survives goes on with a random rest of the life calibrated on a one-life run. The truth is "more points in the
+life, then the longer life, then sooner"; the agent's view is the MFEC return of the first state (the same
+arithmetic as `RewardShaper` and `MFECAgent.end_episode`, compared in the tests), averaged over k = 11 tries plus
+estimation noise. The score is the probability of ranking the pair right (0.5 = coin flip), averaged over 9
+scenario families, and also under other assumptions (sample, k, noise, length and richness of the rest of the
+life). It also lists the best of a grid of 16,800 settings and how the score of each given setting changes with
+the step reward. The max update, kNN generalisation, exploration and the screen embedding are not modelled: use it
+to compare reward arithmetic, then check in the game. Code: `src/tools/reward_backtest.py`.
+
 ## NEC (Neural Episodic Control)
 
 Choose **NEC** in the algorithm box of the parameter page (or `./run.sh train --game MsPacman --algo nec`).
@@ -178,10 +199,11 @@ src/
 ├── envs/              Atari (gymnasium ALE/*-v5) + preprocessing, game list/screenshots
 ├── trainer/           training loop, logging/checkpoints, CLI
 ├── gui/               Tkinter GUI
+├── tools/             reward backtest (scores reward settings without the game)
 └── tests/             pytest (cd src && ../.venv/bin/python -m pytest)
 ```
 
-Dependencies flow only `gui → trainer → rl, envs`. Requirements, design decisions, and how to add a new algorithm are in [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
+Dependencies flow only `gui → trainer → rl, envs` (and `tools → trainer, rl, envs`). Requirements, design decisions, and how to add a new algorithm are in [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
 
 ## Comparison with the paper
 

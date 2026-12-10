@@ -35,6 +35,7 @@
 | R29 | requirements.txt 와 결과 폴더 runs/ 는 install.sh 옆(프로젝트 최상위). 예전 src/runs 도 목록에 표시 | `requirements.txt`, `trainer/logger.py`, `trainer/runs.py` |
 | R30 | NEC(Pritzel 2017) 추가: DQN CNN 키, 행동별 DND(p=50 커널 가중 평균, α 갱신, LRU), N-step 목표, 리플레이 + RMSProp 로 CNN·키·값 학습. 논문값은 "논문", 논문이 공개 안 한 값은 재현 연구(Agostinelli 2019) 값으로 "재현 연구" 배지. GPU 여유 없으면 CPU | `src/rl/nec/`, `install.sh` (PyTorch), `gui/train_page.py` |
 | R31 | "생명 잃으면 새 게임 (생명 1개)" 옵션: 학습 중 생명을 잃으면 에피소드와 게임을 함께 끝내고 다음 에피소드는 생명이 모두 있는 새 게임. 그 순간을 게임 오버로 기록(학습 점수 = 생명 1개 점수, 게임 오버 보상 적용), 테스트는 전체 게임. 기본값 꺼짐, 학습 화면 배지에 "생명 1개" 표시 | `envs/config.py`, `envs/atari.py`, `trainer/trainer.py` `_set_phase`, `gui/train_page.py` |
+| R32 | 보상 백테스트: 게임을 돌리지 않고 생명 1개 MsPacman 의 가상 선택 상황(9종)에서 보상 설정(변환, step·생명·게임 오버 보상, 죽기 직전 페널티 P/λ, 할인율)을 채점. 정답은 "생명 1개 점수 → 더 오래 삶 → 더 빨리", 에이전트 판단은 프로젝트와 같은 계산의 MFEC return(테스트로 대조). 가정 11가지 평균, 실행 폴더 설정 채점, 16,800개 설정 grid 상위 목록 | `tools/reward_backtest.py`, `main.py backtest`, `tests/test_reward_backtest.py` |
 
 ## 2. 구조
 
