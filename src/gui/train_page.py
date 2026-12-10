@@ -93,6 +93,8 @@ class TrainPage(ttk.Frame):
             color = 'paper'
         else:
             badge, color = self.tr('mode_new'), 'option'
+        if not self.test_mode and getattr(self.experiment.env_config, 'restart_on_life_loss', False):
+            badge = self.tr('mode_one_life', mode=badge)   # training scores are scores of one life
         tk.Label(top, text=badge, bg=theme.SOURCE_COLORS[color], fg=theme.BADGE_TEXT,
                  font=self.fonts.small, padx=8).pack(side='left', padx=12, pady=(6, 0))
 

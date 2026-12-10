@@ -106,3 +106,21 @@ def test_build_trainer_and_resume_on_atari(tmp_path):
     assert resumed.agent.stats()['memory'] >= memory_before
     resumed.logger.close()
     resumed.env.close()
+
+
+def test_one_life_games_only_while_training(tmp_path):
+    trainer, _ = make_toy_trainer(tmp_path)
+
+    class Env(object):   # stands in for AtariEnv: only the switches the trainer sets
+        config = AtariConfig(restart_on_life_loss=True)
+        terminal_on_life_loss = restart_on_life_loss = True
+        new_game = False
+
+        def request_new_game(self):
+            self.new_game = True
+
+    trainer.env = env = Env()
+    trainer._set_phase('test')        # tests play the whole game
+    assert not env.restart_on_life_loss and not env.terminal_on_life_loss and env.new_game
+    trainer._set_phase('train')
+    assert env.restart_on_life_loss and env.terminal_on_life_loss

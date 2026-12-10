@@ -83,8 +83,10 @@ class RewardConfig:
     game_over_reward: float = param(
         0.0, source=OPTION,
         name_ko='게임 오버 보상', name_en='Game over reward',
-        ko='게임이 끝날 때(마지막 생명) 더하는 값. 시간 제한으로 끝난 경우는 제외. 0 이면 없음',
-        en='added when the game ends (last life), not when the time limit ends it; 0 = none')
+        ko='게임이 끝날 때(마지막 생명) 더하는 값. "생명 잃으면 새 게임"이 켜져 있으면 생명을 잃을 때. '
+           '시간 제한으로 끝난 경우는 제외. 0 이면 없음',
+        en='added when the game ends (last life; with "Life loss restarts the game" when a life is lost), '
+           'not when the time limit ends it; 0 = none')
 
     def check(self):
         if self.reward_transform == 'clip' and self.reward_clip_min > self.reward_clip_max:

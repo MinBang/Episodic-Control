@@ -11,6 +11,9 @@ that the behaviour matches the original ``ale_experiment.py``:
 * with ``terminal_on_life_loss`` a lost life ends the episode, but the next
   ``reset()`` continues the same game (gymnasium's AtariPreprocessing would
   restart the whole game instead)
+* with ``restart_on_life_loss`` a lost life ends the episode *and* the game:
+  the next ``reset()`` starts a new game with all lives (learning to play
+  with one life); ``info['game_over']`` is True at that step
 
 Original ale_experiment.py author: Nathan Sprague.
 """
@@ -60,7 +63,8 @@ class AtariEnv(object):
     default, plus optional step / life-loss / game-over rewards);
     ``info['raw_reward']`` is the unchanged game reward. Agent actions 0..num_actions-1 are the actions
     chosen with ``config.actions`` (default: the ALE minimal action set).
-    ``info['game_over']`` is True when the whole game ended (not only a life).
+    ``info['game_over']`` is True when the whole game ended (not only a life;
+    with ``restart_on_life_loss`` a lost life ends the game).
     """
 
     def __init__(self, game_id, config=None, seed=None, reward_config=None):
@@ -84,6 +88,7 @@ class AtariEnv(object):
         self.observation_shape = (size, size)
         # can be switched off for test phases (the original did that)
         self.terminal_on_life_loss = self.config.terminal_on_life_loss
+        self.restart_on_life_loss = self.config.restart_on_life_loss
 
         height, width = self.ale.getScreenDims()  # ale_py returns (height, width)
         self._frames = np.zeros((2, height, width), dtype=np.uint8)
@@ -151,15 +156,17 @@ class AtariEnv(object):
             if terminated or truncated:
                 break
 
-        game_over = bool(terminated or truncated)
         lives = self.ale.lives()
         life_lost = lives < self._lives
         self._lives = lives
+        # one-life mode: the lost life is the end of the game (the next reset starts a new one)
+        one_life_over = life_lost and self.restart_on_life_loss
+        game_over = bool(terminated or truncated or one_life_over)
         self._needs_reset = game_over
         self.game_score += raw_reward
 
-        done = bool(terminated or (life_lost and self.terminal_on_life_loss))
-        reward = self.reward_fn(raw_reward, life_lost=life_lost, game_over=bool(terminated))
+        done = bool(terminated or (life_lost and (self.terminal_on_life_loss or self.restart_on_life_loss)))
+        reward = self.reward_fn(raw_reward, life_lost=life_lost, game_over=bool(terminated or one_life_over))
         return (self._observation(), reward, done, bool(truncated and not done),
                 self._info(raw_reward, life_lost, game_over))
 

@@ -142,3 +142,22 @@ def test_old_runs_are_continued_without_crop(tmp_path):
                                                      'env_config': {'frame_skip': 4}}))
     exp = runs.read_run(run_dir).experiment()
     assert (exp.env_config.crop_top, exp.env_config.crop_bottom) == (0, 0)
+
+
+def test_restart_on_life_loss_plays_one_life_per_game():
+    # "Life loss ends episode" off on purpose: the one-life mode ends the episode anyway
+    rc = RewardConfig(reward_transform='raw', game_over_reward=-7.0)
+    e = AtariEnv('MsPacman', AtariConfig(terminal_on_life_loss=False, restart_on_life_loss=True),
+                 seed=0, reward_config=rc)
+    e.reset()
+    games = e.games_played
+    rng = np.random.RandomState(0)
+    for _ in range(5000):
+        obs, r, term, trunc, info = e.step(rng.randint(e.num_actions))
+        if term or trunc:
+            break
+    assert term and info['life_lost'] and info['game_over'] and info['lives'] == 2
+    assert r == info['raw_reward'] - 7.0          # the lost life is the end of the game
+    e.reset()                                     # a new game with all lives, not the same game
+    assert e.ale.lives() == 3 and e.game_score == 0 and e.games_played == games + 1
+    e.close()

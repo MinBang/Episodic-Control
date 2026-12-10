@@ -26,6 +26,18 @@ class AtariConfig:
         name_ko='생명 잃으면 에피소드 끝', name_en='Life loss ends episode',
         ko='학습 중 생명을 잃으면 에피소드를 끝낸다 (게임은 이어서 진행). 논문에는 언급 없음',
         en='end the training episode when a life is lost (the game continues); not stated in the paper')
+    restart_on_life_loss: bool = param(
+        False, source=OPTION,
+        name_ko='생명 잃으면 새 게임 (생명 1개)', name_en='Life loss restarts the game (one life)',
+        ko='학습 중 생명을 잃으면 에피소드를 끝내고, 다음 에피소드는 생명이 모두 있는 새 게임으로 시작한다. '
+           '생명 1개로 최대한 잘하도록 학습한다. 켜면 "생명 잃으면 에피소드 끝"과 상관없이 생명을 잃을 때 '
+           '에피소드가 끝나고, 그 생명이 끝난 것을 게임 오버로 본다(학습 점수 = 생명 1개 점수, 게임 오버 보상도 '
+           '이때 더함). 테스트는 늘 생명을 모두 쓰는 원래 게임으로 한다. 생명이 없는 게임(Pong 등)은 영향 없음',
+        en='while training, a lost life ends the episode and the next episode starts a new game with all lives: '
+           'the agent learns to do its best with one life. When on, a lost life always ends the episode '
+           '(whatever "Life loss ends episode" says) and counts as the end of the game (training score = '
+           'score of one life; the game over reward is added then). Tests always play the whole game. '
+           'No effect in games without lives (Pong, ...)')
     actions: str = param(
         '', source=ORIGINAL, widget='actions',
         name_ko='사용할 행동', name_en='Actions',

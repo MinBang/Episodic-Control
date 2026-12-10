@@ -126,6 +126,9 @@ class Trainer(object):
         if hasattr(env, 'terminal_on_life_loss'):
             # life loss ends episodes only while training (as the original did)
             env.terminal_on_life_loss = phase == 'train' and env.config.terminal_on_life_loss
+        if hasattr(env, 'restart_on_life_loss'):
+            # one-life games only while training; tests play the whole game (comparable with the paper)
+            env.restart_on_life_loss = phase == 'train' and env.config.restart_on_life_loss
         if changed and hasattr(env, 'request_new_game'):
             # train and test treat lost lives differently, so a phase starts a fresh game
             env.request_new_game()

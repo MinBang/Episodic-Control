@@ -34,6 +34,7 @@
 | R28 | 시작점 선택: 기본은 항상 새로 학습(빈 메모리). 저장된 결과를 드롭다운(또는 결과 탭의 "이 결과에서 이어서 학습")으로 고르면 그 학습 설정을 불러와 같은 폴더에 이어서 학습. 설정이 학습 때와 다르면 막고 다른 파라미터를 표시·목록으로 안내(epochs·checkpoint_every·output_dir 만 변경 가능). 체크포인트 경로는 게임 설정에 저장하지 않음 | `trainer/runs.py` `continue_conflicts`, `trainer/session.py`, `common/params.py` `continue_ok`/`per_run`, `gui/param_page.py` |
 | R29 | requirements.txt 와 결과 폴더 runs/ 는 install.sh 옆(프로젝트 최상위). 예전 src/runs 도 목록에 표시 | `requirements.txt`, `trainer/logger.py`, `trainer/runs.py` |
 | R30 | NEC(Pritzel 2017) 추가: DQN CNN 키, 행동별 DND(p=50 커널 가중 평균, α 갱신, LRU), N-step 목표, 리플레이 + RMSProp 로 CNN·키·값 학습. 논문값은 "논문", 논문이 공개 안 한 값은 재현 연구(Agostinelli 2019) 값으로 "재현 연구" 배지. GPU 여유 없으면 CPU | `src/rl/nec/`, `install.sh` (PyTorch), `gui/train_page.py` |
+| R31 | "생명 잃으면 새 게임 (생명 1개)" 옵션: 학습 중 생명을 잃으면 에피소드와 게임을 함께 끝내고 다음 에피소드는 생명이 모두 있는 새 게임. 그 순간을 게임 오버로 기록(학습 점수 = 생명 1개 점수, 게임 오버 보상 적용), 테스트는 전체 게임. 기본값 꺼짐, 학습 화면 배지에 "생명 1개" 표시 | `envs/config.py`, `envs/atari.py`, `trainer/trainer.py` `_set_phase`, `gui/train_page.py` |
 
 ## 2. 구조
 

@@ -198,6 +198,7 @@ STRINGS = {
         'settings_note': '이번 학습에 쓰인 설정입니다. • 표시와 강조된 값은 기본값(논문값)과 다른 값입니다.',
         'mode_new': '새로 학습',
         'mode_continue': '이어서 학습: {name}',
+        'mode_one_life': '{mode}  ·  생명 1개 (학습 점수 = 생명 1개 점수)',
         'presets_empty': '저장된 설정이 없습니다. 게임의 설정 화면에서 "이 게임 설정 저장"을 누르거나, 아래 "모든 게임에 권장값 저장"을 쓰세요.',
         'quit_title': '종료',
     },
@@ -402,6 +403,7 @@ STRINGS = {
         'settings_note': 'The settings of this run. Values marked • (highlighted) differ from the default (paper value).',
         'mode_new': 'New training',
         'mode_continue': 'Continuing: {name}',
+        'mode_one_life': '{mode}  ·  one life (training score = score of one life)',
         'presets_empty': 'No saved settings yet. Use "Save settings for this game" on a game\'s page, or '
                          '"Save recommended for all games" below.',
         'quit_title': 'Quit',

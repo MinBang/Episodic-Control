@@ -154,6 +154,7 @@ window; "Recommended" on the parameter page fills them in; "Paper defaults" goes
 | `step_reward` | 0 | 0 | with episodes that end at a death, a negative step reward makes dying sooner pay off; for urgency use γ < 1 |
 | `life_loss_reward` | 0 | 0 | with γ = 1 it changes no decision (measured) |
 | life loss ends the episode | on | on | off: rewards after the respawn still count, so a death costs only P; and MFEC writes its memory once per game instead of once per life |
+| life loss restarts the game (one life) | off | off | option, not measured: every training episode is one life from a new game, so the agent learns to do its best with one life and replays the start states often (a cleaner search in a deterministic game); it sees fewer late-game states. Training scores are then scores of one life (the GUI badge says so); tests always play the whole game |
 | sticky actions | 0 | 0 | with 0.25 the max update kept a better stored value for 86% (instead of 63.5%) of revisits |
 | `epochs` | 5000 | 250 | = 10M frames, the point of the reported scores |
 
